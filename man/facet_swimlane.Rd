@@ -7,7 +7,8 @@
 facet_swimlane(group_var, ...)
 }
 \arguments{
-\item{group_var}{Column to group lanes by.}
+\item{group_var}{Column to group lanes by. It has to be a column name; to
+group on a computed value, add it to the data first.}
 
 \item{...}{Other arguments passed to \code{\link[ggplot2:facet_wrap]{ggplot2::facet_wrap()}}, such as
 \code{labeller}.}
@@ -26,8 +27,9 @@ Only the table that defines the lanes needs the grouping column. A
 swimlane layer drawn from another table, such as events passed to
 \code{\link[=geom_swimlane_marker]{geom_swimlane_marker()}}, follows each subject into that subject's panel.
 With \code{\link[ggplot2:facet_wrap]{ggplot2::facet_wrap()}} the same layer would be repeated in every
-panel. Rows for subjects that appear in no group are dropped with a
-warning.
+panel. A subject who appears in more than one group has such rows drawn in
+each of their panels, and rows for subjects that appear in no group are
+dropped with a warning.
 }
 \examples{
 library(ggplot2)

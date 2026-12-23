@@ -17,6 +17,23 @@ test_that("user scales and coords are added without a message", {
   )
 })
 
+test_that("a legend title set before the layers is kept", {
+  p <- swim_test_plot() +
+    ggplot2::labs(fill = "Arm", shape = "Status") +
+    geom_swimlane(id, weeks, arm) +
+    geom_swimlane_status(id, weeks, status)
+  titles <- vapply(
+    ggplot2::ggplot_build(p)$plot$guides$params,
+    function(x) x$title, character(1)
+  )
+  expect_equal(unname(titles), c("Arm", "Status"))
+  untitled <- swim_test_plot() +
+    geom_swimlane(id, weeks, arm) +
+    geom_swimlane_status(id, weeks, status)
+  expect_null(ggplot2::ggplot_build(untitled)$plot$guides$params[[1]]$title)
+  expect_null(ggplot2::ggplot_build(untitled)$plot$guides$params[[2]]$title)
+})
+
 test_that("the lane legend comes first, whatever the legends are titled", {
   p <- swim_test_plot() +
     geom_swimlane(id, weeks, arm) +
@@ -95,6 +112,78 @@ test_that("an empty interval draws nothing; a zero duration draws a hairline", {
   }
   expect_equal(lanes_drawn(interval = TRUE), 1)
   expect_equal(lanes_drawn(interval = FALSE), 2)
+})
+
+test_that("a zero-length row does not square off the segment beside it", {
+  df <- data.frame(id = "s1", start = c(0, 4), end = c(4, 4))
+  p <- ggplot2::ggplot(df) + geom_swimlane(id, start = start, end = end)
+  lanes <- ggplot2::layer_grob(p, 1)[[1]]$data
+  expect_equal(nrow(lanes), 1)
+  expect_true(lanes$round_end)
+})
+
+test_that("date intervals get a date axis", {
+  df <- data.frame(
+    id = c("s1", "s2"),
+    from = as.Date(c("2024-01-01", "2024-03-01")),
+    to = as.Date(c("2024-09-01", "2024-06-15")),
+    flag = "Prior therapy"
+  )
+  p <- ggplot2::ggplot(df) +
+    geom_swimlane(id, start = from, end = to) +
+    geom_swimlane_status(id, to, flag) +
+    geom_swimlane_rug(id, flag)
+  b <- ggplot2::ggplot_build(p)
+  expect_s3_class(b$layout$panel_scales_x[[1]], "ScaleContinuousDate")
+  with_null_device(expect_no_warning(ggplot2::ggplotGrob(p)))
+})
+
+test_that("a reversed axis mirrors the lanes", {
+  p <- swim_test_plot() + geom_swimlane(id, weeks) + ggplot2::scale_x_reverse()
+  lanes <- with_null_device({
+    grob <- grid::makeContent(ggplot2::layer_grob(p, 1)[[1]])$children[[1]]
+    x <- as.numeric(grid::convertX(grob$x, "pt"))
+    lane <- rep(seq_along(grob$id.lengths), grob$id.lengths)
+    as.vector(tapply(x, lane, function(v) diff(range(v))))
+  })
+  # lane lengths keep the proportions of the durations: 20, 40, 10, 30 weeks
+  expect_equal(lanes / max(lanes), c(0.5, 1, 0.25, 0.75), tolerance = 0.01)
+})
+
+test_that("transparency carried in a fill color is kept", {
+  p <- swim_test_plot() +
+    geom_swimlane(id, weeks, arm) +
+    ggplot2::scale_fill_manual(values = ggplot2::alpha(c("blue", "red"), 0.3))
+  fills <- with_null_device(
+    grid::makeContent(ggplot2::layer_grob(p, 1)[[1]])$children[[1]]$gp$fill
+  )
+  expect_setequal(fills, ggplot2::alpha(c("blue", "red"), 0.3))
+})
+
+test_that("a string names a column", {
+  by_string <- built_layer(swim_test_plot() + geom_swimlane("id", "weeks", "arm"), 1)
+  by_name <- built_layer(swim_test_plot() + geom_swimlane(id, weeks, arm), 1)
+  expect_equal(by_string, by_name)
+})
+
+test_that("grouped data and an all-missing duration are handled quietly", {
+  grouped <- dplyr::group_by(swim_test_data(), arm)
+  expect_equal(nrow(built_layer(ggplot2::ggplot(grouped) + geom_swimlane(id, weeks), 1)), 4)
+  df <- swim_test_data()
+  df$weeks <- NA_real_
+  p <- ggplot2::ggplot(df) + geom_swimlane(id, weeks)
+  expect_snapshot(d <- built_layer(p, 1))
+  expect_equal(nrow(d), 0)
+})
+
+test_that("coord_flip is refused with a clear message", {
+  p <- swim_test_plot() + geom_swimlane(id, weeks) + ggplot2::coord_flip()
+  expect_snapshot(error = TRUE, with_null_device(ggplot2::ggplotGrob(p)))
+})
+
+test_that("show.legend is passed to the layer", {
+  p <- swim_test_plot() + geom_swimlane(id, weeks, arm, show.legend = FALSE)
+  expect_equal(built_legends(p), list())
 })
 
 test_that("a constant fill does not get matched to fill_var", {

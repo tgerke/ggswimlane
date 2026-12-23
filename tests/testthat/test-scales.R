@@ -76,6 +76,16 @@ test_that("plotting-character numbers from other shape scales are drawn", {
   with_null_device(expect_no_error(ggplot2::ggplotGrob(p)))
 })
 
+test_that("a level missing from a manual shape scale is dropped, not an error", {
+  p <- swim_test_plot() +
+    geom_swimlane(id, weeks) +
+    geom_swimlane_status(id, weeks, status) +
+    ggplot2::scale_shape_manual(values = c("Completed" = 15))
+  # two statuses have no symbol; the ongoing arrow does not read the scale
+  expect_snapshot(grob <- with_null_device(ggplot2::ggplotGrob(p)))
+  expect_s3_class(grob, "gtable")
+})
+
 test_that("scale_x_swimlane starts lanes at the axis with regular breaks", {
   p <- swim_test_plot() + geom_swimlane(id, weeks) + scale_x_swimlane(every = 12)
   x <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$x

@@ -58,3 +58,15 @@ test_that("a layer with no rows draws no legend keys", {
   key <- draw_key_swim_glyph(data.frame(shape = "circle"), params = NULL, size = 5)
   expect_s3_class(key, "zeroGrob")
 })
+
+test_that("a legend key reserves room for a wide symbol", {
+  key <- function(shape, size) {
+    draw_key_swim_glyph(
+      data.frame(shape = shape, size = size, colour = "black", alpha = NA),
+      params = list(anchor = "center"), size = 5
+    )
+  }
+  expect_gt(attr(key("arrow", 5), "width"), attr(key("circle", 5), "width"))
+  expect_gt(attr(key("arrow", 5), "width"), attr(key("arrow", 2.8), "width"))
+  expect_s3_class(key(NA, 2.8), "zeroGrob")
+})

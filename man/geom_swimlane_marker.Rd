@@ -14,6 +14,7 @@ geom_swimlane_marker(
   halo = "white",
   ...,
   colour_var = NULL,
+  color_var = NULL,
   shape = NULL,
   data = NULL
 )
@@ -32,14 +33,18 @@ event types. Cannot be combined with \code{marker_label}.}
 
 \item{size}{Symbol size.}
 
-\item{colour}{Symbol color. Ignored when \code{colour_var} is supplied.}
+\item{colour}{Symbol color: one color, or a vector named by the values of
+\code{marker_var} to color each event type. Ignored when \code{colour_var} is
+supplied.}
 
 \item{halo}{Color of the ring drawn around each symbol, separating it from
 the lane. Use \code{NA} to disable (e.g. on dark backgrounds).}
 
-\item{...}{Other arguments passed to the layer, such as \code{alpha}.}
+\item{...}{Other arguments passed to the layer, such as \code{alpha} or
+\code{show.legend}.}
 
-\item{colour_var}{Optional column mapped to symbol color.}
+\item{colour_var, color_var}{Optional column mapped to symbol color through
+a color scale.}
 
 \item{shape}{Optional symbol name (see \code{\link[=scale_shape_swimlane]{scale_shape_swimlane()}}) drawn for
 every marker in this layer, in place of the shape scale's choice.}
@@ -49,13 +54,13 @@ supplied to \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}}; pass a data frame t
 table of their own.}
 }
 \value{
-A list containing a ggplot2 layer.
+A list of ggplot2 layers.
 }
 \description{
 Draws a symbol on each lane at the time of an event (e.g. a response
-assessment). Rows with \code{NA} in \code{time_var} are skipped. Supply
-\code{marker_label} to name a single event in the legend, or \code{marker_var} to map
-several event types to different symbols.
+assessment). Rows with \code{NA} in \code{time_var} or \code{marker_var} are skipped.
+Supply \code{marker_label} to name a single event in the legend, or \code{marker_var}
+to map several event types to different symbols.
 }
 \details{
 Events often live in a table of their own, one row per event. Pass it as
@@ -65,9 +70,14 @@ Events often live in a table of their own, one row per event. Pass it as
 }\if{html}{\out{</div>}}
 
 Symbols come from the shape scale, in legend order. To fix a symbol for
-one call whatever else is on the plot, name it with \code{shape}. To color
-events, supply \code{colour_var}: when it is the same column as \code{marker_var} the
-two legends merge, and \code{\link[ggplot2:scale_colour_manual]{ggplot2::scale_colour_manual()}} sets the colors.
+one call whatever else is on the plot, name it with \code{shape}.
+
+To color events by type, give \code{colour} a vector named by the values of
+\code{marker_var}, e.g. \code{colour = c("Response" = "#1757ac", "Death" = "black")}.
+Each event keeps a single legend entry, drawn in its color, alongside any
+status symbols. \code{colour_var} maps a column to color through a color scale
+instead, which gives a separate color legend unless the shape legend holds
+exactly the same levels.
 }
 \examples{
 library(ggplot2)

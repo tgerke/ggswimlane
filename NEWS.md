@@ -34,20 +34,24 @@ most cases; the figures it produces look different.
   from their own table.
 * `geom_swimlane()` accepts `start` and `end` as an alternative to a
   duration, for treatment gaps, follow-up after treatment, and anything else
-  that does not begin at zero. It also gains `fill` for a single color and
-  `radius` for the lane ends.
+  that does not begin at zero. Dates work as well as numbers and give a date
+  axis. It also gains `fill` for a single color and `radius` for the lane
+  ends.
 * `facet_swimlane()` groups lanes under headers. A layer drawn from a table
   without the grouping column follows each subject into that subject's
   panel.
 * `scale_x_swimlane()` starts lanes at the axis and puts breaks at a regular
   interval, e.g. `scale_x_swimlane(every = 12)`.
-* `geom_swimlane_marker()` gains `colour_var`, to map event color, and
-  `shape`, to fix the symbol for one layer. `geom_swimlane_rug()` gains
-  `shape` and `offset`.
+* `geom_swimlane_marker()` gains `shape`, to fix the symbol for one layer,
+  and two ways to color events. A `colour` vector named by event type colors
+  each type and keeps a single legend; `colour_var` maps a column through a
+  color scale. `geom_swimlane_rug()` gains `shape` and `offset`.
+* Layers accept `color` as well as `colour`, and `show.legend`.
 * `scale_shape_swimlane(values = )` accepts a partial named vector; levels
   left out take the next symbol not already in use.
 * `order_swimlane()` gains `.fun`, to order data with several rows per
-  subject on one value per subject, and `.desc`. It accepts date columns.
+  subject on one value per subject, and `.desc`. `order_by` can be a date or
+  an expression such as `end - start`.
 * `geom_swimlane_status()` and `geom_swimlane_label()` gain `gap`, the
   distance from the lane end in points.
 * New example data: `trial_subjects`, `trial_treatment` and `trial_events`,
@@ -56,9 +60,9 @@ most cases; the figures it produces look different.
 
 ## Fixes
 
-* Annotation layers draw one symbol per subject when the plot data has
-  several rows per subject. Stacked-segment plots previously drew each
-  status symbol once per segment.
+* Status symbols and text labels are drawn once per subject, at the largest
+  `duration_var` among that subject's rows. Stacked-segment plots previously
+  drew each status symbol once per segment.
 * `order_swimlane()` on data with several rows per subject ordered on the
   mean of each subject's rows. It now orders on their sum, or on `.fun`.
 * A plot in which no subject is ongoing no longer warns about alpha values.
@@ -81,6 +85,7 @@ most cases; the figures it produces look different.
   previous position.
 * `geom_swimlane()` loses `position`; segments from a duration always stack
   in the factor-level order of `fill_var`.
+* `coord_flip()` is refused with an error. Lanes are always horizontal.
 * The `fill` and `stroke` arguments of `geom_swimlane_status()`,
   `geom_swimlane_marker()` and `geom_swimlane_rug()` are removed, along with
   the `halo` argument of `geom_swimlane_rug()` and the `hjust` argument of

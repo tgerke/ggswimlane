@@ -11,12 +11,17 @@
 #' add another `geom_swimlane_rug()` with `offset = 2` and a different
 #' `colour`, and widen the gutter with `theme_swimlane(gutter = 26)`.
 #'
+#' Under another theme the flags will run into the subject labels unless you
+#' make that room yourself, e.g. with
+#' `theme(axis.text.y.left = element_text(margin = margin(r = 16)))`.
+#'
 #' @param id_var Column with the subject identifier, mapped to the y-axis.
 #' @param rug_var Column with the legend label for flagged subjects and `NA`
 #'   otherwise.
 #' @param size Symbol size.
 #' @param colour Symbol color.
-#' @param ... Other arguments passed to the layer, such as `alpha`.
+#' @param ... Other arguments passed to the layer, such as `alpha` or
+#'   `show.legend`.
 #' @param shape Symbol name (see [scale_shape_swimlane()]) drawn for every
 #'   flag. Use `NULL` to take symbols from the shape scale instead, which
 #'   distinguishes the values of a `rug_var` with several levels.
@@ -43,9 +48,10 @@
 #'   theme_swimlane()
 geom_swimlane_rug <- function(id_var, rug_var, size = 2.6, colour = "#8a8a8a",
                               ..., shape = "dot", offset = 1, data = NULL) {
-  id_quo <- rlang::enquo(id_var)
-  rug_quo <- rlang::enquo(rug_var)
+  id_quo <- swim_as_column(rlang::enquo(id_var))
+  rug_quo <- swim_as_column(rlang::enquo(rug_var))
   quos <- list(id_quo, rug_quo)
+  dots <- swim_dots(..., colour = colour)
   if (!is.null(shape)) {
     shape <- swim_as_glyph(shape)
   }
@@ -60,8 +66,8 @@ geom_swimlane_rug <- function(id_var, rug_var, size = 2.6, colour = "#8a8a8a",
   }
 
   list(
-    swim_glyph_layer(
-      ggplot2::aes(y = {{ id_var }}, x = -Inf, shape = .data$.swim_rug),
+    rlang::inject(swim_glyph_layer(
+      ggplot2::aes(y = !!id_quo, shape = .data$.swim_rug),
       swim_layer_data(
         quos, "geom_swimlane_rug",
         transform = swim_compose(
@@ -70,10 +76,11 @@ geom_swimlane_rug <- function(id_var, rug_var, size = 2.6, colour = "#8a8a8a",
         ),
         data = data
       ),
-      glyph = shape, nudge = -(8 + 10 * (offset - 1)), halo = NA,
-      unclip = TRUE, hook = swim_shape_hook(state),
-      constructor = rlang::current_call(), size = size, colour = colour, ...
-    ),
-    ggplot2::labs(shape = NULL)
+      geom = GeomSwimlaneRug, glyph = shape,
+      nudge = -(8 + 10 * (offset - 1)), halo = NA,
+      hook = swim_shape_hook(state), constructor = rlang::current_call(),
+      show.legend = dots$show.legend, size = size, colour = dots$colour,
+      !!!dots$params
+    ))
   )
 }

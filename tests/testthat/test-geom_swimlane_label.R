@@ -28,6 +28,19 @@ test_that("labels sit a fixed gap from the lane end, whatever their length", {
   expect_equal(grob$hjust, 0)
 })
 
+test_that("each subject gets one label, at the end of their last row", {
+  df <- data.frame(
+    id = c("s1", "s1", "s2"), end = c(4, 9, 7), note = c("a", "b", "c")
+  )
+  d <- built_layer(
+    ggplot2::ggplot(df) +
+      geom_swimlane(id, end) +
+      geom_swimlane_label(id, end, note),
+    2
+  )
+  expect_equal(d$label, c("b", "c"))
+})
+
 test_that("labels render past the lane ends", {
   expect_swim_doppelganger(
     "swimlane-labels",

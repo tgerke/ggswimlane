@@ -8,15 +8,18 @@
 #' @details
 #' Data with several rows per subject (stacked segments or intervals) is
 #' ordered on one value per subject, found by applying `.fun` to that
-#' subject's rows. The default, `sum`, gives the total of stacked durations;
-#' use `max` when `order_by` holds interval end times.
+#' subject's rows. By default a numeric `order_by` is summed, which gives the
+#' total of stacked durations, and a date is reduced to its latest value. Use
+#' `.fun = max` when a numeric `order_by` holds interval end times.
 #'
-#' @param .data A tibble or data.frame.
+#' @param .data A tibble or data.frame. Grouping is ignored for the ordering
+#'   and kept in the result.
 #' @param id_var Row (often subject) ID; releveled in place.
 #' @param order_by Numeric or date variable to sort by, often time on study.
+#'   An expression such as `end - start` also works.
 #' @param order_within Optional variable to sort within, often cohort.
 #' @param .fun Function that reduces a subject's `order_by` values to one
-#'   value.
+#'   value. The default is `sum` for numbers and `max` for dates.
 #' @param .desc If `TRUE`, lanes run longest-to-shortest from the bottom up.
 #'
 #' @return `.data` with `id_var` converted to a factor whose levels are in
@@ -31,7 +34,7 @@
 #' trial_treatment |>
 #'   order_swimlane(subject, end, .fun = max)
 order_swimlane <- function(.data, id_var, order_by, order_within = NULL,
-                           .fun = sum, .desc = FALSE) {
+                           .fun = NULL, .desc = FALSE) {
   id_sym <- rlang::ensym(id_var)
   by_quo <- rlang::enquo(order_by)
   within_quo <- rlang::enquo(order_within)
@@ -44,28 +47,33 @@ order_swimlane <- function(.data, id_var, order_by, order_within = NULL,
   )
   check_swimlane_cols(.data, cols, "order_swimlane")
 
-  by <- dplyr::pull(.data, {{ order_by }})
-  if (!is.numeric(by) && !inherits(by, c("Date", "POSIXt", "difftime"))) {
+  groups <- dplyr::groups(.data)
+  ungrouped <- dplyr::ungroup(.data)
+  by <- rlang::eval_tidy(by_quo, ungrouped)
+  is_date <- inherits(by, c("Date", "POSIXt"))
+  if (!is.numeric(by) && !is_date && !inherits(by, "difftime")) {
     cli::cli_abort(
       "{.arg order_by} must be a numeric or date column.",
       call = NULL
     )
   }
+  .fun <- .fun %||% if (is_date) max else sum
 
   lanes <- dplyr::summarise(
-    .data,
-    .swim_by = .fun({{ order_by }}),
-    .by = c(!!id_sym, {{ order_within }})
+    ungrouped,
+    .swim_by = .fun(!!by_quo),
+    .by = c(!!id_sym, !!within_quo)
   )
   lanes <- dplyr::arrange(
     lanes,
-    if (has_within) dplyr::desc({{ order_within }}),
+    if (has_within) dplyr::desc(!!within_quo),
     if (.desc) dplyr::desc(.data$.swim_by) else .data$.swim_by
   )
   levels <- unique(as.character(dplyr::pull(lanes, !!id_sym)))
 
-  dplyr::mutate(
-    .data,
+  out <- dplyr::mutate(
+    ungrouped,
     !!id_sym := factor(as.character(!!id_sym), levels = levels)
   )
+  dplyr::group_by(out, !!!groups)
 }

@@ -7,9 +7,10 @@
 #'
 #' @details
 #' The symbol sits a fixed gap past the lane end rather than on it, so the
-#' lane end marks the time and the symbol labels it. With several rows per
-#' subject in the data (e.g. stacked segments), each subject still gets one
-#' symbol.
+#' lane end marks the time and the symbol labels it. Each subject gets one
+#' symbol. When the data has several rows for a subject (stacked segments or
+#' intervals), it goes at the largest `duration_var` among them, so pass the
+#' total duration or the interval `end`.
 #'
 #' @param id_var Column with the subject identifier, mapped to the y-axis.
 #' @param duration_var Numeric column with the position of the lane end: the
@@ -26,7 +27,8 @@
 #' @param halo Color of the ring drawn around each symbol, which separates it
 #'   from anything behind it. Use `NA` to disable (e.g. on dark backgrounds).
 #' @param gap Distance between the lane end and the symbol, in points.
-#' @param ... Other arguments passed to the layers, such as `alpha`.
+#' @param ... Other arguments passed to the layers, such as `alpha` or
+#'   `show.legend`.
 #' @inheritParams geom_swimlane
 #'
 #' @return A list of ggplot2 layers.
@@ -48,10 +50,11 @@ geom_swimlane_status <- function(id_var, duration_var, status_var,
                                  size = 2.8, colour = "#191919",
                                  halo = "white", gap = 4, ..., data = NULL) {
   call <- rlang::current_call()
-  id_quo <- rlang::enquo(id_var)
-  duration_quo <- rlang::enquo(duration_var)
-  status_quo <- rlang::enquo(status_var)
+  id_quo <- swim_as_column(rlang::enquo(id_var))
+  duration_quo <- swim_as_column(rlang::enquo(duration_var))
+  status_quo <- swim_as_column(rlang::enquo(status_var))
   quos <- list(id_quo, duration_quo, status_quo)
+  dots <- swim_dots(..., colour = colour)
 
   recode_status <- function(data) {
     status <- rlang::eval_tidy(status_quo, data)
@@ -71,29 +74,31 @@ geom_swimlane_status <- function(id_var, duration_var, status_var,
     swim_layer_data(
       quos, "geom_swimlane_status",
       transform = swim_compose(
-        swim_discrete_id(id_quo), swim_distinct(quos), recode_status, ...
+        swim_discrete_id(id_quo), swim_lane_end(id_quo, duration_quo),
+        recode_status, ...
       ),
       data = data
     )
   }
   mapping <- ggplot2::aes(
-    y = {{ id_var }}, x = {{ duration_var }}, shape = .data$.swim_status
+    y = !!id_quo, x = !!duration_quo, shape = .data$.swim_status
   )
   state <- swim_state()
   if (arrow) {
     state$fixed <- stats::setNames("arrow", ongoing)
   }
   glyphs <- function(data, glyph = NULL) {
-    swim_glyph_layer(
+    rlang::inject(swim_glyph_layer(
       mapping, data,
-      glyph = glyph, nudge = gap, anchor = "left", halo = halo, unclip = TRUE,
+      glyph = glyph, nudge = gap, anchor = "left", halo = halo,
       hook = swim_shape_hook(state), constructor = call,
-      size = size, colour = colour, ...
-    )
+      show.legend = dots$show.legend, size = size, colour = dots$colour,
+      !!!dots$params
+    ))
   }
 
   if (!arrow) {
-    return(list(glyphs(layer_data()), ggplot2::labs(shape = NULL)))
+    return(list(glyphs(layer_data())))
   }
   # Both layers map shape to the status, so they share one legend, and ggplot2
   # draws a key only from the layer whose data holds that status. The arrow
@@ -101,7 +106,6 @@ geom_swimlane_status <- function(id_var, duration_var, status_var,
   # knows nothing about arrows.
   list(
     glyphs(layer_data(keep(FALSE))),
-    glyphs(layer_data(keep(TRUE)), glyph = "arrow"),
-    ggplot2::labs(shape = NULL)
+    glyphs(layer_data(keep(TRUE)), glyph = "arrow")
   )
 }

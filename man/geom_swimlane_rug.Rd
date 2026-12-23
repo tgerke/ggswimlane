@@ -25,7 +25,8 @@ otherwise.}
 
 \item{colour}{Symbol color.}
 
-\item{...}{Other arguments passed to the layer, such as \code{alpha}.}
+\item{...}{Other arguments passed to the layer, such as \code{alpha} or
+\code{show.legend}.}
 
 \item{shape}{Symbol name (see \code{\link[=scale_shape_swimlane]{scale_shape_swimlane()}}) drawn for every
 flag. Use \code{NULL} to take symbols from the shape scale instead, which
@@ -52,6 +53,10 @@ The legend entry is generated automatically. Subjects with \code{NA} in
 \code{\link[=theme_swimlane]{theme_swimlane()}} leaves room for one column of flags. For a second flag,
 add another \code{geom_swimlane_rug()} with \code{offset = 2} and a different
 \code{colour}, and widen the gutter with \code{theme_swimlane(gutter = 26)}.
+
+Under another theme the flags will run into the subject labels unless you
+make that room yourself, e.g. with
+\code{theme(axis.text.y.left = element_text(margin = margin(r = 16)))}.
 }
 \examples{
 library(ggplot2)

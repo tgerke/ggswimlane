@@ -22,6 +22,14 @@
       Warning:
       12 levels need a symbol but only 10 are left; symbols will be recycled.
 
+# a level missing from a manual shape scale is dropped, not an error
+
+    Code
+      grob <- with_null_device(ggplot2::ggplotGrob(p))
+    Condition
+      Warning:
+      Removed 2 rows containing missing values or values outside the scale range.
+
 # scale_x_swimlane starts lanes at the axis with regular breaks
 
     Code

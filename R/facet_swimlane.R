@@ -10,10 +10,12 @@
 #' swimlane layer drawn from another table, such as events passed to
 #' [geom_swimlane_marker()], follows each subject into that subject's panel.
 #' With [ggplot2::facet_wrap()] the same layer would be repeated in every
-#' panel. Rows for subjects that appear in no group are dropped with a
-#' warning.
+#' panel. A subject who appears in more than one group has such rows drawn in
+#' each of their panels, and rows for subjects that appear in no group are
+#' dropped with a warning.
 #'
-#' @param group_var Column to group lanes by.
+#' @param group_var Column to group lanes by. It has to be a column name; to
+#'   group on a computed value, add it to the data first.
 #' @param ... Other arguments passed to [ggplot2::facet_wrap()], such as
 #'   `labeller`.
 #'
@@ -32,15 +34,24 @@
 #'   labs(x = "Weeks on study") +
 #'   theme_swimlane()
 facet_swimlane <- function(group_var, ...) {
+  group_quo <- swim_as_column(rlang::enquo(group_var))
+  if (length(quo_col_name(group_quo)) == 0) {
+    cli::cli_abort(
+      c(
+        "{.arg group_var} must be a column name.",
+        i = "To group on a computed value, add it to the data as a column."
+      )
+    )
+  }
   facet <- ggplot2::facet_wrap(
-    ggplot2::vars({{ group_var }}),
+    ggplot2::vars(!!group_quo),
     ncol = 1, scales = "free_y", space = "free_y", ...
   )
   ggplot2::ggproto(NULL, facet, setup_data = swim_facet_setup_data)
 }
 
-# Give swimlane layers that lack the grouping column the group of each row's
-# subject, looked up from the layers that have it.
+# Give swimlane layers that lack the grouping column the group (or groups) of
+# each row's subject, looked up from the layers that have it.
 swim_facet_setup_data <- function(data, params) {
   vars <- names(params$facets)
   has_id <- function(d) ".swim_id" %in% names(d)
@@ -52,21 +63,23 @@ swim_facet_setup_data <- function(data, params) {
   lookup <- do.call(rbind, lapply(sources, function(d) {
     as.data.frame(d)[c(".swim_id", vars)]
   }))
-  lookup <- lookup[!duplicated(lookup$.swim_id), , drop = FALSE]
+  lookup <- unique(lookup)
 
   lapply(data, function(d) {
     if (!has_id(d) || has_vars(d)) {
       return(d)
     }
-    idx <- match(d$.swim_id, lookup$.swim_id)
-    if (anyNA(idx)) {
-      lost <- unique(d$.swim_id[is.na(idx)])
+    # a subject in several groups matches several lookup rows
+    matches <- lapply(d$.swim_id, function(id) which(lookup$.swim_id == id))
+    lost <- unique(d$.swim_id[lengths(matches) == 0])
+    if (length(lost) > 0) {
       cli::cli_warn(
         "Dropped rows for {length(lost)} subject{?s} with no group in
          {.fn facet_swimlane}: {.val {lost}}."
       )
     }
-    d[vars] <- lookup[idx, vars, drop = FALSE]
-    d[!is.na(idx), , drop = FALSE]
+    out <- d[rep(seq_len(nrow(d)), lengths(matches)), , drop = FALSE]
+    out[vars] <- lookup[unlist(matches), vars, drop = FALSE]
+    out
   })
 }

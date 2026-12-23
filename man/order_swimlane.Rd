@@ -9,21 +9,23 @@ order_swimlane(
   id_var,
   order_by,
   order_within = NULL,
-  .fun = sum,
+  .fun = NULL,
   .desc = FALSE
 )
 }
 \arguments{
-\item{.data}{A tibble or data.frame.}
+\item{.data}{A tibble or data.frame. Grouping is ignored for the ordering
+and kept in the result.}
 
 \item{id_var}{Row (often subject) ID; releveled in place.}
 
-\item{order_by}{Numeric or date variable to sort by, often time on study.}
+\item{order_by}{Numeric or date variable to sort by, often time on study.
+An expression such as \code{end - start} also works.}
 
 \item{order_within}{Optional variable to sort within, often cohort.}
 
 \item{.fun}{Function that reduces a subject's \code{order_by} values to one
-value.}
+value. The default is \code{sum} for numbers and \code{max} for dates.}
 
 \item{.desc}{If \code{TRUE}, lanes run longest-to-shortest from the bottom up.}
 }
@@ -40,8 +42,9 @@ sorting within groups. Run before \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}
 \details{
 Data with several rows per subject (stacked segments or intervals) is
 ordered on one value per subject, found by applying \code{.fun} to that
-subject's rows. The default, \code{sum}, gives the total of stacked durations;
-use \code{max} when \code{order_by} holds interval end times.
+subject's rows. By default a numeric \code{order_by} is summed, which gives the
+total of stacked durations, and a date is reduced to its latest value. Use
+\code{.fun = max} when a numeric \code{order_by} holds interval end times.
 }
 \examples{
 patient_disposition |>

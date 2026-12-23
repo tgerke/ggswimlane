@@ -29,7 +29,8 @@ lane's duration, or its \code{end} for lanes drawn from intervals.}
 
 \item{gap}{Distance between the lane end and the text, in points.}
 
-\item{...}{Other arguments passed to the layer, such as \code{fontface}.}
+\item{...}{Other arguments passed to the layer, such as \code{fontface} or
+\code{alpha}.}
 
 \item{data}{Data for this layer. The default, \code{NULL}, uses the data
 supplied to \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}}; pass a data frame to draw lanes from a
@@ -40,9 +41,10 @@ A list containing a ggplot2 layer.
 }
 \description{
 A text alternative to \code{\link[=geom_swimlane_status]{geom_swimlane_status()}}, annotating each lane a
-fixed gap past its end. Subjects with \code{NA} in \code{label_var} are skipped.
-Long labels on the longest lanes can run past the panel, so make room with
-\code{theme_swimlane(extra_margin_r = )}.
+fixed gap past its end. Subjects with \code{NA} in \code{label_var} are skipped, and
+each subject gets one label, at the largest \code{duration_var} among their
+rows. Long labels on the longest lanes can run past the panel, so make room
+with \code{theme_swimlane(extra_margin_r = )}.
 }
 \examples{
 library(ggplot2)

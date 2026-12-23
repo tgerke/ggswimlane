@@ -14,6 +14,7 @@
 #'   it falls. Several rows per subject can then leave gaps between them
 #'   (e.g. dose interruptions) or begin after time zero (e.g. follow-up after
 #'   treatment ends). A row whose `start` equals its `end` draws nothing.
+#'   Dates work as well as numbers, and give a date axis.
 #'
 #' Fill colors come from [theme_swimlane()], which carries the package palette
 #' as the plot's default, so adding your own fill scale replaces it without a
@@ -31,7 +32,8 @@
 #' @param fill_var Optional column mapped to lane fill. With one row per
 #'   subject this colors whole lanes (e.g. by cohort); with multiple rows per
 #'   subject it colors each segment.
-#' @param ... Other arguments passed to the layer, such as `alpha`.
+#' @param ... Other arguments passed to the layer, such as `alpha` or
+#'   `show.legend`.
 #' @param start,end Columns with the start and end of each segment, as an
 #'   alternative to `duration_var`.
 #' @param data Data for this layer. The default, `NULL`, uses the data
@@ -68,15 +70,16 @@
 geom_swimlane <- function(id_var, duration_var = NULL, fill_var = NULL, ...,
                           start = NULL, end = NULL, data = NULL,
                           fill = NULL, width = 0.58, radius = 5) {
-  id_quo <- rlang::enquo(id_var)
-  duration_quo <- rlang::enquo(duration_var)
-  fill_quo <- rlang::enquo(fill_var)
-  start_quo <- rlang::enquo(start)
-  end_quo <- rlang::enquo(end)
+  id_quo <- swim_as_column(rlang::enquo(id_var))
+  duration_quo <- swim_as_column(rlang::enquo(duration_var))
+  fill_quo <- swim_as_column(rlang::enquo(fill_var))
+  start_quo <- swim_as_column(rlang::enquo(start))
+  end_quo <- swim_as_column(rlang::enquo(end))
   has_duration <- !rlang::quo_is_null(duration_quo)
   has_start <- !rlang::quo_is_null(start_quo)
   has_end <- !rlang::quo_is_null(end_quo)
   has_fill <- !rlang::quo_is_null(fill_quo)
+  dots <- swim_dots(...)
 
   if (has_duration == (has_start || has_end) || has_start != has_end) {
     cli::cli_abort(
@@ -84,16 +87,22 @@ geom_swimlane <- function(id_var, duration_var = NULL, fill_var = NULL, ...,
     )
   }
 
-  quos <- c(
+  aesthetics <- c(
     list(y = id_quo),
     if (has_duration) {
       list(x = duration_quo)
     } else {
-      list(xmin = start_quo, xmax = end_quo)
+      # `x` as well as the interval: ggplot2 decides between a number and a
+      # date axis from `x` alone
+      list(x = start_quo, xmin = start_quo, xmax = end_quo)
     },
     if (has_fill) list(fill = fill_quo)
   )
-  mapping <- ggplot2::aes(!!!quos)
+  quos <- c(
+    list(id_quo),
+    if (has_duration) list(duration_quo) else list(start_quo, end_quo),
+    if (has_fill) list(fill_quo)
+  )
 
   state <- swim_state()
   note_order <- function(data) {
@@ -105,28 +114,25 @@ geom_swimlane <- function(id_var, duration_var = NULL, fill_var = NULL, ...,
     data
   }
 
-  c(
-    list(
-      swim_layer(
-        geom = GeomSwimlane, stat = StatSwimlane, position = "identity",
-        mapping = mapping,
-        data = swim_layer_data(
-          quos, "geom_swimlane",
-          transform = swim_compose(note_order, swim_discrete_id(id_quo)),
-          data = data
-        ),
-        inherit.aes = FALSE, hook = swim_lane_hook(state),
-        constructor = rlang::current_call(),
-        params = c(
-          list(width = width, radius = radius),
-          # `fill` is its own argument because R would otherwise partially
-          # match a constant `fill = ` to `fill_var`
-          if (!is.null(fill)) list(fill = fill),
-          list(...)
-        )
+  list(
+    swim_layer(
+      geom = GeomSwimlane, stat = StatSwimlane, position = "identity",
+      mapping = ggplot2::aes(!!!aesthetics),
+      data = swim_layer_data(
+        quos, "geom_swimlane",
+        transform = swim_compose(note_order, swim_discrete_id(id_quo)),
+        data = data
+      ),
+      inherit.aes = FALSE, show.legend = dots$show.legend,
+      hook = swim_lane_hook(state), constructor = rlang::current_call(),
+      params = c(
+        list(width = width, radius = radius),
+        # `fill` is its own argument because R would otherwise partially
+        # match a constant `fill = ` to `fill_var`
+        if (!is.null(fill)) list(fill = fill),
+        dots$params
       )
-    ),
-    if (has_fill) list(ggplot2::labs(fill = NULL))
+    )
   )
 }
 
@@ -139,15 +145,14 @@ StatSwimlane <- ggplot2::ggproto(
   non_missing_aes = c("x", "xmin", "xmax"),
   dropped_aes = "x",
   compute_panel = function(data, scales) {
-    if (!is.null(data$xmin) && !is.null(data$xmax)) {
-      data$interval <- TRUE
-      return(data)
+    is_interval <- !is.null(data$xmin) && !is.null(data$xmax)
+    if (nrow(data) > 0 && !is_interval) {
+      data <- data[order(data$y, data$group), , drop = FALSE]
+      data$xmax <- stats::ave(data$x, data$y, FUN = cumsum)
+      data$xmin <- data$xmax - data$x
     }
-    data <- data[order(data$y, data$group), , drop = FALSE]
-    data$xmax <- stats::ave(data$x, data$y, FUN = cumsum)
-    data$xmin <- data$xmax - data$x
     data$x <- NULL
-    data$interval <- FALSE
+    data$interval <- rep(is_interval, nrow(data))
     data
   }
 )
@@ -158,15 +163,10 @@ swim_lane_grob <- function(data, radius) {
 
 #' @export
 makeContent.swimlane_lanes <- function(x) {
-  # an interval of no length (e.g. follow-up for a subject still on
-  # treatment) draws nothing; a duration of zero is left as a hairline below
-  d <- x$data[x$data$xmax != x$data$xmin | !x$data$interval, , drop = FALSE]
-  if (nrow(d) == 0) {
-    return(grid::setChildren(x, grid::gList()))
-  }
+  d <- x$data
   to_pt <- function(v, convert) convert(grid::unit(v, "npc"), "pt", valueOnly = TRUE)
-  x0 <- to_pt(d$xmin, grid::convertX)
-  x1 <- to_pt(d$xmax, grid::convertX)
+  from <- to_pt(d$xmin, grid::convertX)
+  to <- to_pt(d$xmax, grid::convertX)
   y0 <- to_pt(d$ymin, grid::convertY)
   y1 <- to_pt(d$ymax, grid::convertY)
 
@@ -177,14 +177,25 @@ makeContent.swimlane_lanes <- function(x) {
   y0 <- centre - thick / 2
   y1 <- centre + thick / 2
 
+  # with a reversed axis the lane's start is its right-hand end
+  reversed <- to < from
+  x0 <- pmin(from, to)
+  x1 <- pmax(from, to)
+  join_left <- ifelse(reversed, d$join_end, d$join_start)
+  join_right <- ifelse(reversed, d$join_start, d$join_end)
+  round_left <- ifelse(reversed, d$round_end, d$round_start)
+  round_right <- ifelse(reversed, d$round_start, d$round_end)
+
   # touching segments share a hairline gap in the background color
-  x0 <- x0 + ifelse(d$join_left, swim_segment_gap / 2, 0)
-  x1 <- x1 - ifelse(d$join_right, swim_segment_gap / 2, 0)
-  # keep a zero-length lane visible as a hairline
-  x1 <- pmax(x1, x0 + 0.75)
+  x0 <- x0 + ifelse(join_left, swim_segment_gap / 2, 0)
+  x1 <- x1 - ifelse(join_right, swim_segment_gap / 2, 0)
+  # keep a lane of zero duration visible as a hairline
+  hairline <- 0.75
+  x1 <- ifelse(reversed, x1, pmax(x1, x0 + hairline))
+  x0 <- ifelse(reversed, pmin(x0, x1 - hairline), x0)
   w <- x1 - x0
-  rl <- ifelse(d$round_left, pmin(thick / 2, x$radius, w / 2), 0)
-  rr <- ifelse(d$round_right, pmin(thick / 2, x$radius, w - rl), 0)
+  rl <- ifelse(round_left, pmin(thick / 2, x$radius, w / 2), 0)
+  rr <- ifelse(round_right, pmin(thick / 2, x$radius, w - rl), 0)
 
   arc <- function(cx, cy, r, from, to) {
     a <- seq(from, to, length.out = 9)
@@ -217,7 +228,7 @@ draw_key_swim_lane <- function(data, params, size) {
     height = grid::unit(thick, "pt"),
     r = grid::unit(min(thick / 2, 3), "pt"),
     gp = grid::gpar(
-      fill = ggplot2::alpha(data$fill %||% swim_colors[1], data$alpha %||% 1),
+      fill = ggplot2::alpha(data$fill %||% swim_colors[1], data$alpha),
       col = NA
     )
   )
@@ -235,24 +246,34 @@ GeomSwimlane <- ggplot2::ggproto(
     data
   },
   draw_panel = function(data, panel_params, coord, radius = 5) {
-    if (nrow(data) == 0) {
+    swim_check_coord(coord)
+    data <- data[order(data$y, data$xmin), , drop = FALSE]
+    # A row of no length draws nothing when it is an interval (follow-up for
+    # a subject still on treatment) or one part of a stack. Dropping it here
+    # keeps it from squaring off the end of the segment beside it. A subject
+    # whose whole duration is zero keeps a hairline.
+    rows_in_lane <- stats::ave(data$y, data$y, FUN = length)
+    is_empty <- data$xmax == data$xmin
+    data <- data[!(is_empty & (data$interval | rows_in_lane > 1)), , drop = FALSE]
+    n <- nrow(data)
+    if (n == 0) {
       return(ggplot2::zeroGrob())
     }
+
+    same_lane <- c(FALSE, data$y[-1] == data$y[-n])
+    span <- max(diff(range(c(data$xmin, data$xmax))), 1)
+    touches <- same_lane &
+      c(FALSE, abs(data$xmin[-1] - data$xmax[-n]) <= 1e-9 * span)
+    data$join_start <- touches
+    data$join_end <- c(touches[-1], FALSE)
+    # the first segment of a lane starts square: it is the lane's origin
+    data$round_start <- same_lane & !touches
+    data$round_end <- !data$join_end
+
     d <- coord$transform(data, panel_params)
     next_lane <- data[1, , drop = FALSE]
     next_lane$y <- next_lane$y + 1
     d$band <- abs(coord$transform(next_lane, panel_params)$y - d$y[1])
-    d$alpha[is.na(d$alpha)] <- 1
-    d <- d[order(d$y, d$xmin), , drop = FALSE]
-
-    n <- nrow(d)
-    same_lane <- c(FALSE, d$y[-1] == d$y[-n])
-    touches <- same_lane & c(FALSE, abs(d$xmin[-1] - d$xmax[-n]) < 1e-8)
-    d$join_left <- touches
-    d$join_right <- c(touches[-1], FALSE)
-    # the first segment of a lane starts square: it is the lane's origin
-    d$round_left <- same_lane & !touches
-    d$round_right <- !d$join_right
     swim_lane_grob(d, radius = radius)
   },
   draw_key = draw_key_swim_lane

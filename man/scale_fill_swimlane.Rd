@@ -50,7 +50,9 @@ numbers (e.g. \code{21}) are accepted and translated to the nearest symbol.
 By default symbols are assigned in legend order, so two plots with
 different statuses give the same status different symbols. Pass a named
 \code{values} vector to \code{scale_shape_swimlane()} to pin each status to a symbol
-across plots.
+across plots. Prefer it to \code{\link[ggplot2:scale_shape_manual]{ggplot2::scale_shape_manual()}} for swimlane
+layers: a manual scale leaves every level it does not list out of the
+legend, including the arrow for ongoing subjects.
 }
 \examples{
 library(ggplot2)

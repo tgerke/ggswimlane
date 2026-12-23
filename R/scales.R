@@ -84,7 +84,9 @@ swim_palette_colors <- function(palette, call = rlang::caller_env()) {
 #' By default symbols are assigned in legend order, so two plots with
 #' different statuses give the same status different symbols. Pass a named
 #' `values` vector to `scale_shape_swimlane()` to pin each status to a symbol
-#' across plots.
+#' across plots. Prefer it to [ggplot2::scale_shape_manual()] for swimlane
+#' layers: a manual scale leaves every level it does not list out of the
+#' legend, including the arrow for ongoing subjects.
 #'
 #' @param ... Arguments passed to [ggplot2::discrete_scale()].
 #' @param palette Name of the color palette, `"swimlane"` or `"okabe_ito"`.

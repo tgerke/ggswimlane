@@ -38,6 +38,51 @@ test_that("each subject gets one symbol when the data has several rows", {
   expect_equal(nrow(built_layer(p, 2)) + nrow(built_layer(p, 3)), 4)
 })
 
+test_that("intervals get one symbol per subject, at the last end", {
+  df <- data.frame(
+    id = c("s1", "s1", "s2"), start = c(0, 6, 0), end = c(4, 9, 7),
+    status = c("Progression", "Progression", NA)
+  )
+  p <- ggplot2::ggplot(df) +
+    geom_swimlane(id, start = start, end = end) +
+    geom_swimlane_status(id, end, status)
+  expect_equal(built_layer(p, 2)$x, 9)
+  expect_equal(built_layer(p, 3)$x, 7)
+})
+
+test_that("symbols past a zoomed panel are not drawn", {
+  p <- swim_test_plot() +
+    geom_swimlane(id, weeks) +
+    geom_swimlane_status(id, weeks, status, arrow = FALSE) +
+    ggplot2::coord_cartesian(xlim = c(0, 25))
+  drawn <- ggplot2::layer_grob(p, 2)[[1]]
+  # lanes of 10 and 20 weeks end inside the zoom; 30 and 40 do not
+  expect_length(drawn$shape, 2)
+})
+
+test_that("status symbols sit left of the lane on a reversed axis", {
+  p <- swim_test_plot() +
+    geom_swimlane(id, weeks) +
+    geom_swimlane_status(id, weeks, status) +
+    ggplot2::scale_x_reverse()
+  arrows <- ggplot2::layer_grob(p, 3)[[1]]
+  expect_equal(arrows$anchor, "right")
+  expect_lt(arrows$nudge, 0)
+  expect_true(arrows$flip)
+})
+
+test_that("either spelling of colour sets the symbol color", {
+  british <- swim_test_plot() +
+    geom_swimlane(id, weeks) +
+    geom_swimlane_status(id, weeks, status, colour = "red")
+  american <- swim_test_plot() +
+    geom_swimlane(id, weeks) +
+    geom_swimlane_status(id, weeks, status, color = "red")
+  expect_no_warning(d <- built_layer(american, 2))
+  expect_equal(unique(d$colour), "red")
+  expect_equal(d, built_layer(british, 2))
+})
+
 test_that("a plot with nobody ongoing builds and draws quietly", {
   df <- swim_test_data()
   df$status[is.na(df$status)] <- "Completed"

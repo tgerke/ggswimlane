@@ -43,7 +43,8 @@ from anything behind it. Use \code{NA} to disable (e.g. on dark backgrounds).}
 
 \item{gap}{Distance between the lane end and the symbol, in points.}
 
-\item{...}{Other arguments passed to the layers, such as \code{alpha}.}
+\item{...}{Other arguments passed to the layers, such as \code{alpha} or
+\code{show.legend}.}
 
 \item{data}{Data for this layer. The default, \code{NULL}, uses the data
 supplied to \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}}; pass a data frame to draw lanes from a
@@ -60,9 +61,10 @@ of \code{ongoing}) get a rightward arrow, listed in the same legend.
 }
 \details{
 The symbol sits a fixed gap past the lane end rather than on it, so the
-lane end marks the time and the symbol labels it. With several rows per
-subject in the data (e.g. stacked segments), each subject still gets one
-symbol.
+lane end marks the time and the symbol labels it. Each subject gets one
+symbol. When the data has several rows for a subject (stacked segments or
+intervals), it goes at the largest \code{duration_var} among them, so pass the
+total duration or the interval \code{end}.
 }
 \examples{
 library(ggplot2)

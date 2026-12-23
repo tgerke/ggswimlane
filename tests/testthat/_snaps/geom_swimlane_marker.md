@@ -1,3 +1,11 @@
+# a named colour colors each event in the one legend
+
+    Code
+      geom_swimlane_marker(id, week, colour = c(Response = "blue"))
+    Condition
+      Error in `geom_swimlane_marker()`:
+      ! A named `colour` colors the values of `marker_var`, so it needs `marker_var` and cannot be combined with `colour_var`.
+
 # marker_var and marker_label are mutually exclusive
 
     Code

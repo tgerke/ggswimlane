@@ -91,15 +91,25 @@ swim_as_glyph <- function(shape, arg = "shape", call = rlang::caller_env()) {
   stats::setNames(out, nms)
 }
 
-swim_glyph_grob <- function(x, y, shape, size, colour, alpha = 1,
-                            halo = "white", nudge = 0, anchor = "center",
+swim_glyph_grob <- function(x, y, shape, size, colour, halo = "white",
+                            nudge = 0, anchor = "center", flip = FALSE,
                             band = NULL, unclip = FALSE) {
   grid::gTree(
-    x = x, y = y, shape = shape, size = size, colour = colour, alpha = alpha,
-    halo = halo, nudge = nudge, anchor = anchor, band = band,
+    x = x, y = y, shape = shape, size = size, colour = colour, halo = halo,
+    nudge = nudge, anchor = anchor, flip = flip, band = band,
     vp = if (unclip) grid::viewport(clip = "off"),
     cl = "swimlane_glyphs"
   )
+}
+
+# Outline of one symbol, mirrored when the x-axis runs right to left so that
+# the arrow still points away from the lane
+swim_glyph_outline <- function(shape, flip = FALSE) {
+  g <- swim_glyphs[[sub("_open$", "", shape)]]
+  if (flip) {
+    g[, 1] <- -g[, 1]
+  }
+  g
 }
 
 #' @importFrom grid makeContent
@@ -137,17 +147,20 @@ makeContent.swimlane_glyphs <- function(x) {
     lwds[k] <<- lwd
   }
   for (i in seq_len(n)) {
-    open <- grepl("_open$", x$shape[i])
     name <- sub("_open$", "", x$shape[i])
-    g <- swim_glyphs[[name]]
+    g <- swim_glyph_outline(x$shape[i], x$flip)
     sc <- diameter[i] / 2
-    shift <- if (identical(x$anchor, "left")) -min(g[, 1]) * sc else 0
+    shift <- switch(x$anchor,
+      left = -min(g[, 1]) * sc,
+      right = -max(g[, 1]) * sc,
+      0
+    )
     place <- function(m) cbind(px[i] + shift + m[, 1] * sc, py[i] + m[, 2] * sc)
     if (has_halo) {
       add(place(g), x$halo, x$halo, halo_lwd)
     }
     add(place(g), colour[i], NA, 0)
-    if (open) {
+    if (grepl("_open$", x$shape[i])) {
       centre <- colMeans(g)
       inset <- max(1 - outline / (swim_inradius[[name]] * sc), 0.2)
       add(place(sweep(sweep(g, 2, centre) * inset, 2, centre, "+")), paper, NA, 0)
@@ -156,25 +169,33 @@ makeContent.swimlane_glyphs <- function(x) {
   grid::setChildren(x, grid::gList(grid::polygonGrob(
     x = grid::unit(unlist(xs), "pt"), y = grid::unit(unlist(ys), "pt"),
     id.lengths = len,
-    gp = grid::gpar(
-      fill = fills, col = cols, lwd = lwds, linejoin = "round",
-      alpha = x$alpha
-    )
+    gp = grid::gpar(fill = fills, col = cols, lwd = lwds, linejoin = "round")
   )))
 }
 
 draw_key_swim_glyph <- function(data, params, size) {
+  shape <- params$glyph %||% data$shape %||% "circle"
   # A layer with no rows has no computed parameters, and ggplot2 asks it for
-  # every key: without this it would draw over the keys of other layers.
-  if (is.null(params$anchor)) {
+  # every key: without this it would draw over the keys of other layers. An
+  # NA key belongs to a level the shape scale has no symbol for.
+  if (is.null(params$anchor) || is.na(shape)) {
     return(ggplot2::zeroGrob())
   }
-  shape <- params$glyph %||% data$shape %||% "circle"
-  swim_glyph_grob(
+  shape <- swim_as_glyph(shape)
+  symbol_size <- data$size %||% 2.8
+  key <- swim_glyph_grob(
     grid::unit(0.5, "npc"), grid::unit(0.5, "npc"),
-    shape = swim_as_glyph(shape), size = data$size %||% 2.8,
-    colour = data$colour %||% swim_ink, halo = NA
+    shape = shape, size = symbol_size,
+    colour = ggplot2::alpha(data$colour %||% swim_ink, data$alpha),
+    halo = NA
   )
+  # tell the legend how much room the symbol needs, in cm; its own estimate
+  # is for a round point and is too narrow for an arrow at larger sizes
+  extent <- apply(swim_glyph_outline(shape), 2, function(v) diff(range(v)))
+  room <- (extent * symbol_size * ggplot2::.pt * 0.8 / 2 + 3) / 72.27 * 2.54
+  attr(key, "width") <- room[[1]]
+  attr(key, "height") <- room[[2]]
+  key
 }
 
 GeomSwimlaneGlyph <- ggplot2::ggproto(
@@ -183,39 +204,72 @@ GeomSwimlaneGlyph <- ggplot2::ggproto(
   default_aes = ggplot2::aes(
     shape = "circle", colour = "#191919", size = 2.8, alpha = NA
   ),
+  # A level missing from a user's shape scale arrives as NA. Those rows are
+  # dropped with ggplot2's usual warning, except in a layer that draws one
+  # symbol of its own and so never reads the scale's value.
+  handle_na = function(self, data, params) {
+    data <- ggplot2::ggproto_parent(ggplot2::Geom, self)$handle_na(data, params)
+    if (is.null(params$glyph)) {
+      data <- ggplot2::remove_missing(data, isTRUE(params$na.rm), "shape")
+    }
+    data
+  },
   draw_panel = function(data, panel_params, coord, glyph = NULL, nudge = 0,
-                        anchor = "center", halo = "white", unclip = FALSE) {
+                        anchor = "center", halo = "white", edge = FALSE) {
+    swim_check_coord(coord)
     if (nrow(data) == 0) {
       return(ggplot2::zeroGrob())
     }
+    # an end-of-lane symbol sits past the lane end, which is to the left when
+    # the axis is reversed
+    reversed <- anchor == "left" && swim_x_reversed(data, coord, panel_params)
     d <- coord$transform(data, panel_params)
     next_lane <- data[1, , drop = FALSE]
     next_lane$y <- next_lane$y + 1
     band <- abs(coord$transform(next_lane, panel_params)$y - d$y[1])
-    alpha <- d$alpha
-    alpha[is.na(alpha)] <- 1
+    if (edge) {
+      d$x <- 0
+    }
+    d <- swim_in_panel(d)
+    if (nrow(d) == 0) {
+      return(ggplot2::zeroGrob())
+    }
     swim_glyph_grob(
       grid::unit(d$x, "npc"), grid::unit(d$y, "npc"),
       shape = swim_as_glyph(if (is.null(glyph)) d$shape else rep(glyph, nrow(d))),
-      size = d$size, colour = ggplot2::alpha(d$colour, alpha), halo = halo,
-      nudge = nudge, anchor = anchor, band = grid::unit(band, "npc"),
-      unclip = unclip
+      size = d$size, colour = ggplot2::alpha(d$colour, d$alpha), halo = halo,
+      nudge = if (reversed) -nudge else nudge,
+      anchor = if (reversed) "right" else anchor, flip = reversed,
+      band = grid::unit(band, "npc"), unclip = TRUE
     )
   },
   draw_key = draw_key_swim_glyph
 )
 
+# Symbols in the gutter beside the subject labels. They take no x position:
+# mapping one (even -Inf) would put a number on what may be a date axis.
+GeomSwimlaneRug <- ggplot2::ggproto(
+  "GeomSwimlaneRug", GeomSwimlaneGlyph,
+  required_aes = "y",
+  draw_panel = function(data, panel_params, coord, glyph = NULL, nudge = 0,
+                        anchor = "center", halo = NA) {
+    GeomSwimlaneGlyph$draw_panel(
+      data, panel_params, coord,
+      glyph = glyph, nudge = nudge, anchor = anchor, halo = halo, edge = TRUE
+    )
+  }
+)
+
 swim_glyph_layer <- function(mapping, data, ..., glyph = NULL, nudge = 0,
                              anchor = "center", halo = "white",
-                             unclip = FALSE, hook = NULL,
-                             constructor = NULL) {
+                             geom = GeomSwimlaneGlyph, hook = NULL,
+                             constructor = NULL, show.legend = NA) {
   swim_layer(
-    geom = GeomSwimlaneGlyph, stat = "identity", position = "identity",
+    geom = geom, stat = "identity", position = "identity",
     mapping = mapping, data = data, inherit.aes = FALSE, hook = hook,
-    constructor = constructor,
+    constructor = constructor, show.legend = show.legend,
     params = list(
-      glyph = glyph, nudge = nudge, anchor = anchor, halo = halo,
-      unclip = unclip, ...
+      glyph = glyph, nudge = nudge, anchor = anchor, halo = halo, ...
     )
   )
 }

@@ -29,7 +29,8 @@ x-axis. Omit when supplying \code{start} and \code{end}.}
 subject this colors whole lanes (e.g. by cohort); with multiple rows per
 subject it colors each segment.}
 
-\item{...}{Other arguments passed to the layer, such as \code{alpha}.}
+\item{...}{Other arguments passed to the layer, such as \code{alpha} or
+\code{show.legend}.}
 
 \item{start, end}{Columns with the start and end of each segment, as an
 alternative to \code{duration_var}.}
@@ -66,6 +67,7 @@ order of \code{fill_var} (e.g. treatment phases), separated by a hairline gap.
 it falls. Several rows per subject can then leave gaps between them
 (e.g. dose interruptions) or begin after time zero (e.g. follow-up after
 treatment ends). A row whose \code{start} equals its \code{end} draws nothing.
+Dates work as well as numbers, and give a date axis.
 }
 
 Fill colors come from \code{\link[=theme_swimlane]{theme_swimlane()}}, which carries the package palette

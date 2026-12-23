@@ -5,6 +5,61 @@ test_that("marker skips subjects without the event", {
   expect_equal(nrow(built_layer(p, 2)), 2)
 })
 
+test_that("an event with no type is skipped", {
+  events <- swim_test_events()
+  events$event[2] <- NA
+  p <- swim_test_plot() +
+    geom_swimlane(id, weeks) +
+    geom_swimlane_marker(id, week, marker_var = event, data = events)
+  expect_equal(nrow(built_layer(p, 2)), 3)
+  with_null_device(expect_no_error(ggplot2::ggplotGrob(p)))
+})
+
+test_that("a marker at time zero is drawn whole", {
+  events <- data.frame(id = "s1", week = 0)
+  p <- swim_test_plot() +
+    geom_swimlane(id, weeks) +
+    geom_swimlane_marker(id, week, data = events) +
+    scale_x_swimlane()
+  marker <- ggplot2::layer_grob(p, 2)[[1]]
+  # grid stores clip = "off" as NA
+  expect_true(is.na(marker$vp$clip))
+  expect_length(marker$shape, 1)
+})
+
+test_that("a named colour colors each event in the one legend", {
+  p <- swim_test_plot() +
+    geom_swimlane(id, weeks) +
+    geom_swimlane_status(id, weeks, status) +
+    geom_swimlane_marker(
+      id, week,
+      marker_var = event, data = swim_test_events(),
+      colour = c("Response" = "blue")
+    )
+  expect_equal(built_legends(p), list("shape"))
+  # layers 4 and 5: the colored level, then the rest in the default color
+  expect_equal(unique(built_layer(p, 4)$colour), "blue")
+  expect_equal(nrow(built_layer(p, 4)), 3)
+  expect_equal(unique(built_layer(p, 5)$colour), "#191919")
+  expect_equal(nrow(built_layer(p, 5)), 1)
+  expect_snapshot(
+    error = TRUE,
+    geom_swimlane_marker(id, week, colour = c("Response" = "blue"))
+  )
+})
+
+test_that("color_var is the same as colour_var", {
+  layer <- function(...) {
+    built_layer(
+      swim_test_plot() +
+        geom_swimlane(id, weeks) +
+        geom_swimlane_marker(id, week, marker_var = event, data = swim_test_events(), ...),
+      2
+    )
+  }
+  expect_equal(layer(color_var = event), layer(colour_var = event))
+})
+
 test_that("marker_var and marker_label are mutually exclusive", {
   expect_snapshot(
     error = TRUE,

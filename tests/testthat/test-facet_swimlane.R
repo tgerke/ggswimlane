@@ -44,6 +44,22 @@ test_that("subjects with no group are dropped with a warning", {
   expect_equal(nrow(d), nrow(swim_test_events()))
 })
 
+test_that("a subject in two groups has their events drawn in both", {
+  lanes <- data.frame(
+    id = c("s1", "s2", "s1"), weeks = c(30, 10, 15), arm = c("A", "B", "B")
+  )
+  p <- ggplot2::ggplot() +
+    geom_swimlane(id, weeks, data = lanes) +
+    geom_swimlane_marker(id, week, data = data.frame(id = "s1", week = 12)) +
+    facet_swimlane(arm)
+  expect_equal(as.integer(built_layer(p, 2)$PANEL), c(1, 2))
+})
+
+test_that("the grouping has to be a column", {
+  expect_snapshot(error = TRUE, facet_swimlane(toupper(arm)))
+  expect_s3_class(facet_swimlane("arm"), "FacetWrap")
+})
+
 test_that("grouped lanes render under headers", {
   expect_swim_doppelganger(
     "swimlane-facets",

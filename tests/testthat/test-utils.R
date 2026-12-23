@@ -42,6 +42,26 @@ test_that("swim_distinct keeps one row per distinct observation", {
   expect_equal(out$other, c(1, 3))
 })
 
+test_that("swim_lane_end keeps each subject's row with the largest position", {
+  df <- data.frame(id = c("a", "a", "b", "a"), t = c(4, 9, 7, 2), other = 1:4)
+  out <- swim_lane_end(rlang::quo(id), rlang::quo(t))(df)
+  expect_equal(out$other, c(2, 3))
+})
+
+test_that("swim_as_column turns a string into a column reference", {
+  expect_equal(quo_col_name(swim_as_column(rlang::quo("subject"))), "subject")
+  expect_true(rlang::quo_is_symbol(swim_as_column(rlang::quo("subject"))))
+  expect_true(rlang::quo_is_null(swim_as_column(rlang::quo(NULL))))
+})
+
+test_that("swim_dots standardises colour and lifts out show.legend", {
+  dots <- swim_dots(color = "red", alpha = 0.5, show.legend = FALSE, colour = "blue")
+  expect_equal(dots$colour, "red")
+  expect_false(dots$show.legend)
+  expect_equal(dots$params, list(alpha = 0.5))
+  expect_equal(swim_dots(colour = "blue")$colour, "blue")
+})
+
 test_that("swim_legend_factor orders levels and moves chosen ones last", {
   expect_equal(levels(swim_legend_factor(c("b", "a", "c"))), c("a", "b", "c"))
   expect_equal(

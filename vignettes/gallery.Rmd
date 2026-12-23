@@ -207,11 +207,11 @@ ggplot(sheet) +
 
 ## Coloring events
 
-Map a column to marker color with `colour_var`. When it is the same column
-as `marker_var`, the color and shape legends merge into one, and
-`scale_colour_manual()` sets the colors.
+To color events by type, give `colour` a vector named by the event types.
+Each event keeps a single legend entry, drawn in its color, alongside any
+status symbols. Types you leave out stay in the default color.
 
-```{r colours, fig.height=6.5, fig.alt="Swimlane plot with grey lanes and follow-up lines, and events drawn in color: blue diamonds for first response, orange bars for progression and dark crosses for death, in a single legend"}
+```{r colours, fig.height=6.5, fig.alt="Swimlane plot with grey lanes and follow-up lines, blue diamonds for first response, orange bars for progression, dark crosses for death and arrows for ongoing treatment, all in one legend"}
 ggplot() +
   geom_swimlane(
     subject,
@@ -225,23 +225,27 @@ ggplot() +
   ) +
   geom_swimlane_marker(
     subject, month,
-    marker_var = event, colour_var = event, data = trial_events
+    marker_var = event, data = trial_events,
+    colour = c("First response" = "#1757ac", "Progression" = "#d9541a")
+  ) +
+  geom_swimlane_status(
+    subject, treatment_end, end_reason,
+    ongoing = "Treatment ongoing",
+    data = filter(trial_subjects, is.na(end_reason))
   ) +
   scale_shape_swimlane(
     values = c(
       "First response" = "diamond", "Progression" = "bar", "Death" = "cross"
     )
   ) +
-  scale_colour_manual(
-    values = c(
-      "First response" = "#1757ac", "Progression" = "#d9541a",
-      "Death" = "#191919"
-    )
-  ) +
   scale_x_swimlane(every = 3) +
   labs(x = "Months since first dose") +
   theme_swimlane()
 ```
+
+`colour_var` maps a column to color through a color scale instead, for when
+color should follow something other than the event type. That color gets a
+legend of its own.
 
 ## Text labels
 
