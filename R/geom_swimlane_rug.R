@@ -74,7 +74,6 @@ geom_swimlane_rug <- function(id_var, rug_var, size = 2.6, colour = "#8a8a8a",
       unclip = TRUE, hook = swim_shape_hook(state),
       constructor = rlang::current_call(), size = size, colour = colour, ...
     ),
-    ggplot2::labs(shape = NULL),
-    swim_legend_order("shape")
+    ggplot2::labs(shape = NULL)
   )
 }

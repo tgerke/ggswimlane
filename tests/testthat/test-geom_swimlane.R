@@ -17,6 +17,33 @@ test_that("user scales and coords are added without a message", {
   )
 })
 
+test_that("the lane legend comes first, whatever the legends are titled", {
+  p <- swim_test_plot() +
+    geom_swimlane(id, weeks, arm) +
+    geom_swimlane_status(id, weeks, status)
+  expect_equal(built_legends(p), list("fill", "shape"))
+  expect_equal(
+    built_legends(p + ggplot2::labs(fill = "Zebra", shape = "Aardvark")),
+    list("fill", "shape")
+  )
+})
+
+test_that("a guide set on a scale or on the plot is respected", {
+  p <- swim_test_plot() +
+    geom_swimlane(id, weeks, arm) +
+    geom_swimlane_status(id, weeks, status)
+  expect_equal(
+    built_legends(p + scale_shape_swimlane(guide = "none")), list("fill")
+  )
+  expect_equal(
+    built_legends(p + scale_fill_swimlane(guide = "none")), list("shape")
+  )
+  expect_equal(built_legends(p + ggplot2::guides(shape = "none")), list("fill"))
+  two_rows <- p + scale_shape_swimlane(guide = ggplot2::guide_legend(nrow = 2))
+  shape_guide <- ggplot2::ggplot_build(two_rows)$plot$guides$params[[2]]
+  expect_equal(shape_guide$nrow, 2)
+})
+
 test_that("geom_swimlane errors informatively on missing columns", {
   p <- swim_test_plot() + geom_swimlane(id, not_a_column)
   expect_snapshot(error = TRUE, ggplot2::ggplot_build(p))
@@ -50,6 +77,24 @@ test_that("intervals are drawn where they fall", {
   )
   expect_equal(d$xmin, df_trt$start)
   expect_equal(d$xmax, df_trt$end)
+})
+
+test_that("an empty interval draws nothing; a zero duration draws a hairline", {
+  lanes_drawn <- function(interval) {
+    data <- data.frame(
+      xmin = c(0.1, 0.5), xmax = c(0.4, 0.5), y = c(0.3, 0.7),
+      ymin = c(0.25, 0.65), ymax = c(0.35, 0.75),
+      fill = "grey50", alpha = NA, interval = interval
+    )
+    grob <- GeomSwimlane$draw_panel(
+      data,
+      panel_params = NULL,
+      coord = list(transform = function(data, panel_params) data)
+    )
+    with_null_device(length(grid::makeContent(grob)$children[[1]]$id.lengths))
+  }
+  expect_equal(lanes_drawn(interval = TRUE), 1)
+  expect_equal(lanes_drawn(interval = FALSE), 2)
 })
 
 test_that("a constant fill does not get matched to fill_var", {

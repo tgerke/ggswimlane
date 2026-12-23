@@ -89,6 +89,11 @@ geom_swimlane_marker <- function(id_var, time_var, marker_var = NULL,
     if (has_legend && !is.null(shape)) {
       state$fixed <- swim_fixed_levels(data$.swim_marker, shape)
     }
+    if (has_colour_var) {
+      state$colour_discrete <- swim_is_discrete(
+        rlang::eval_tidy(colour_quo, data)
+      )
+    }
     data
   }
 
@@ -119,7 +124,7 @@ geom_swimlane_marker <- function(id_var, time_var, marker_var = NULL,
   c(
     # quote = TRUE: `constructor` is a call, which do.call() would evaluate
     list(do.call(swim_glyph_layer, args, quote = TRUE)),
-    if (has_legend) list(ggplot2::labs(shape = NULL), swim_legend_order("shape")),
+    if (has_legend) list(ggplot2::labs(shape = NULL)),
     if (has_colour_var) list(ggplot2::labs(colour = NULL))
   )
 }

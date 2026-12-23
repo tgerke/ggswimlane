@@ -140,7 +140,11 @@ theme_swimlane <- function(base_size = 11, base_family = "",
       legend.spacing.y = ggplot2::unit(2, "pt"),
       legend.box.spacing = ggplot2::unit(8, "pt"),
       legend.key.spacing.x = ggplot2::unit(10, "pt"),
-      legend.title.position = "left"
+      legend.title.position = "left",
+      # top margin lines the title up with the first row of keys
+      legend.title = ggplot2::element_text(
+        vjust = 1, margin = ggplot2::margin(t = 2.5, r = 8)
+      )
     )
   )
 

@@ -41,6 +41,20 @@ test_that("an unknown symbol is rejected by name", {
   )
 })
 
+test_that("shape and color mapped to one column share a legend", {
+  p <- swim_test_plot() +
+    geom_swimlane(id, weeks) +
+    geom_swimlane_marker(
+      id, week,
+      marker_var = event, colour_var = event, data = swim_test_events()
+    )
+  expect_equal(built_legends(p), list(c("colour", "shape")))
+  recoloured <- p + ggplot2::scale_colour_manual(
+    values = c("Response" = "blue", "Progression" = "red")
+  )
+  expect_equal(built_legends(recoloured), list(c("colour", "shape")))
+})
+
 test_that("colour_var maps marker color", {
   p <- swim_test_plot() +
     geom_swimlane(id, weeks) +

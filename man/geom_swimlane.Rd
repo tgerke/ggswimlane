@@ -59,13 +59,13 @@ at their origin and rounded at the data end.
 \details{
 There are two ways to say where a lane runs:
 \itemize{
-\item \strong{A duration.} Pass \code{duration_var} and each lane starts at zero. With
-several rows per subject the segments stack in the factor-level order of
-\code{fill_var} (e.g. treatment phases), separated by a hairline gap.
-\item \strong{An interval.} Pass \code{start} and \code{end} instead and each row is drawn
-where it falls, so several rows per subject can leave gaps between them
+\item Pass \code{duration_var} to give a duration, and each lane starts at zero.
+With several rows per subject the segments stack in the factor-level
+order of \code{fill_var} (e.g. treatment phases), separated by a hairline gap.
+\item Pass \code{start} and \code{end} to give an interval, and each row is drawn where
+it falls. Several rows per subject can then leave gaps between them
 (e.g. dose interruptions) or begin after time zero (e.g. follow-up after
-treatment ends).
+treatment ends). A row whose \code{start} equals its \code{end} draws nothing.
 }
 
 Fill colors come from \code{\link[=theme_swimlane]{theme_swimlane()}}, which carries the package palette

@@ -53,10 +53,12 @@ trial_subjects <- tibble(
         prob = c(0.7, 0.2, 0.1)
       )
     ),
+    # at least 0.8 months after treatment, so a death marker never lands on
+    # top of the progression marker at the end of the lane
     followup_end = if (on_treatment) {
       treatment_end
     } else {
-      min(cutoff, treatment_end + rexp(1, rate = 1 / 6))
+      min(cutoff, treatment_end + 0.8 + rexp(1, rate = 1 / 6))
     },
     died = !on_treatment && followup_end < cutoff && runif(1) < 0.7
   ) |>

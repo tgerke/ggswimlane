@@ -7,13 +7,13 @@
 #' @details
 #' There are two ways to say where a lane runs:
 #'
-#' * **A duration.** Pass `duration_var` and each lane starts at zero. With
-#'   several rows per subject the segments stack in the factor-level order of
-#'   `fill_var` (e.g. treatment phases), separated by a hairline gap.
-#' * **An interval.** Pass `start` and `end` instead and each row is drawn
-#'   where it falls, so several rows per subject can leave gaps between them
+#' * Pass `duration_var` to give a duration, and each lane starts at zero.
+#'   With several rows per subject the segments stack in the factor-level
+#'   order of `fill_var` (e.g. treatment phases), separated by a hairline gap.
+#' * Pass `start` and `end` to give an interval, and each row is drawn where
+#'   it falls. Several rows per subject can then leave gaps between them
 #'   (e.g. dose interruptions) or begin after time zero (e.g. follow-up after
-#'   treatment ends).
+#'   treatment ends). A row whose `start` equals its `end` draws nothing.
 #'
 #' Fill colors come from [theme_swimlane()], which carries the package palette
 #' as the plot's default, so adding your own fill scale replaces it without a
@@ -99,6 +99,9 @@ geom_swimlane <- function(id_var, duration_var = NULL, fill_var = NULL, ...,
   note_order <- function(data) {
     id <- rlang::eval_tidy(id_quo, data)
     state$lanes <- if (is.factor(id)) levels(droplevels(id))
+    if (has_fill) {
+      state$fill_discrete <- swim_is_discrete(rlang::eval_tidy(fill_quo, data))
+    }
     data
   }
 
@@ -112,7 +115,7 @@ geom_swimlane <- function(id_var, duration_var = NULL, fill_var = NULL, ...,
           transform = swim_compose(note_order, swim_discrete_id(id_quo)),
           data = data
         ),
-        inherit.aes = FALSE, hook = swim_lane_order_hook(state),
+        inherit.aes = FALSE, hook = swim_lane_hook(state),
         constructor = rlang::current_call(),
         params = c(
           list(width = width, radius = radius),
@@ -123,7 +126,7 @@ geom_swimlane <- function(id_var, duration_var = NULL, fill_var = NULL, ...,
         )
       )
     ),
-    if (has_fill) list(ggplot2::labs(fill = NULL), swim_legend_order("fill"))
+    if (has_fill) list(ggplot2::labs(fill = NULL))
   )
 }
 
@@ -137,12 +140,14 @@ StatSwimlane <- ggplot2::ggproto(
   dropped_aes = "x",
   compute_panel = function(data, scales) {
     if (!is.null(data$xmin) && !is.null(data$xmax)) {
+      data$interval <- TRUE
       return(data)
     }
     data <- data[order(data$y, data$group), , drop = FALSE]
     data$xmax <- stats::ave(data$x, data$y, FUN = cumsum)
     data$xmin <- data$xmax - data$x
     data$x <- NULL
+    data$interval <- FALSE
     data
   }
 )
@@ -153,7 +158,12 @@ swim_lane_grob <- function(data, radius) {
 
 #' @export
 makeContent.swimlane_lanes <- function(x) {
-  d <- x$data
+  # an interval of no length (e.g. follow-up for a subject still on
+  # treatment) draws nothing; a duration of zero is left as a hairline below
+  d <- x$data[x$data$xmax != x$data$xmin | !x$data$interval, , drop = FALSE]
+  if (nrow(d) == 0) {
+    return(grid::setChildren(x, grid::gList()))
+  }
   to_pt <- function(v, convert) convert(grid::unit(v, "npc"), "pt", valueOnly = TRUE)
   x0 <- to_pt(d$xmin, grid::convertX)
   x1 <- to_pt(d$xmax, grid::convertX)

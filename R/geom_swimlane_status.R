@@ -93,10 +93,7 @@ geom_swimlane_status <- function(id_var, duration_var, status_var,
   }
 
   if (!arrow) {
-    return(list(
-      glyphs(layer_data()), ggplot2::labs(shape = NULL),
-      swim_legend_order("shape")
-    ))
+    return(list(glyphs(layer_data()), ggplot2::labs(shape = NULL)))
   }
   # Both layers map shape to the status, so they share one legend, and ggplot2
   # draws a key only from the layer whose data holds that status. The arrow
@@ -105,7 +102,6 @@ geom_swimlane_status <- function(id_var, duration_var, status_var,
   list(
     glyphs(layer_data(keep(FALSE))),
     glyphs(layer_data(keep(TRUE)), glyph = "arrow"),
-    ggplot2::labs(shape = NULL),
-    swim_legend_order("shape")
+    ggplot2::labs(shape = NULL)
   )
 }

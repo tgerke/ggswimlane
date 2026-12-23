@@ -92,13 +92,6 @@ swim_legend_factor <- function(x, last = NULL) {
   factor(as.character(x), levels = levels)
 }
 
-# Without an explicit order ggplot2 sorts legends by a hash of their contents,
-# so the order would change with the labels. Lanes come first, then symbols.
-swim_legend_order <- function(aesthetic) {
-  guide <- ggplot2::guide_legend(order = c(fill = 1, shape = 2)[[aesthetic]])
-  do.call(ggplot2::guides, stats::setNames(list(guide), aesthetic))
-}
-
 # A layer with a hook that runs each time the plot is built, once the layer's
 # data is known and before any scale is trained. ggplot2 calls setup_layer()
 # on every layer at that point, which is the one place a layer can see the
@@ -133,8 +126,11 @@ swim_lane_limits <- function(lanes) {
   )
 }
 
-swim_lane_order_hook <- function(state) {
+swim_lane_hook <- function(state) {
   function(scales) {
+    if (isTRUE(state$fill_discrete)) {
+      swim_guide_order(scales, "fill", 1)
+    }
     if (is.null(state$lanes)) {
       return()
     }
@@ -151,6 +147,30 @@ swim_lane_order_hook <- function(state) {
   }
 }
 
+# Without an explicit order ggplot2 sorts legends by a hash of their contents,
+# so the order would change with the labels: lanes go first, then symbols.
+# The order is set on the scale's own guide, and only while that is still the
+# default, because a guide set at plot level would override what the user
+# asks of the scale (`guide = "none"`, a guide with `nrow`). Symbol color gets
+# the same order as shape, which ggplot2 requires before it merges the two.
+swim_guide_order <- function(scales, aesthetic, order) {
+  if (!scales$has_scale(aesthetic)) {
+    default <- switch(aesthetic,
+      fill = ggplot2::scale_fill_discrete(),
+      colour = ggplot2::scale_colour_discrete()
+    )
+    scales$add(default)
+  }
+  scale <- scales$get_scales(aesthetic)
+  if (identical(scale$guide, "legend")) {
+    scale$guide <- ggplot2::guide_legend(order = order)
+  }
+}
+
+swim_is_discrete <- function(x) {
+  is.character(x) || is.factor(x) || is.logical(x)
+}
+
 # Makes scale_shape_swimlane() the default shape scale for symbol layers, and
 # tells it which levels a layer draws with a symbol of its own, so the scale
 # neither spends a symbol on them nor hands the same symbol to another level.
@@ -162,6 +182,10 @@ swim_shape_hook <- function(state) {
     scale <- scales$get_scales("shape")
     if (inherits(scale, "ScaleShapeSwimlane")) {
       scale$fixed <- c(scale$fixed, state$fixed)
+    }
+    swim_guide_order(scales, "shape", 2)
+    if (isTRUE(state$colour_discrete)) {
+      swim_guide_order(scales, "colour", 2)
     }
   }
 }

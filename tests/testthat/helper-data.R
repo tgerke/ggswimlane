@@ -27,6 +27,14 @@ built_layer <- function(plot, i) {
   ggplot2::ggplot_build(plot)$data[[i]]
 }
 
+# One entry per legend, in display order, naming the aesthetics it shows
+built_legends <- function(plot) {
+  params <- ggplot2::ggplot_build(plot)$plot$guides$params
+  unname(lapply(params, function(x) {
+    sort(setdiff(names(x$key), c(".value", ".label")))
+  }))
+}
+
 # Drawing and unit conversion need a graphics device; without one R opens
 # Rplots.pdf in the test directory.
 with_null_device <- function(code) {
