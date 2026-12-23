@@ -2,7 +2,7 @@
 % Please edit documentation in R/geom_swimlane_status.R
 \name{geom_swimlane_status}
 \alias{geom_swimlane_status}
-\title{Mark end-of-lane status with shaped points}
+\title{Mark end-of-lane status with symbols}
 \usage{
 geom_swimlane_status(
   id_var,
@@ -11,18 +11,18 @@ geom_swimlane_status(
   ongoing = "On study",
   arrow = TRUE,
   size = 2.8,
-  colour = "grey20",
-  fill = colour,
-  stroke = 0.75,
+  colour = "#191919",
   halo = "white",
-  ...
+  gap = 4,
+  ...,
+  data = NULL
 )
 }
 \arguments{
 \item{id_var}{Column with the subject identifier, mapped to the y-axis.}
 
-\item{duration_var}{Numeric column with the lane length, mapped to the
-x-axis.}
+\item{duration_var}{Numeric column with the position of the lane end: the
+lane's duration, or its \code{end} for lanes drawn from intervals.}
 
 \item{status_var}{Column with the status label. \code{NA} values are treated as
 ongoing.}
@@ -30,36 +30,39 @@ ongoing.}
 \item{ongoing}{Legend label for ongoing subjects; also recognized as a
 value of \code{status_var}.}
 
-\item{arrow}{If \code{TRUE} (default), ongoing subjects get a rightward arrow
-with a separate legend entry. If \code{FALSE}, the \code{ongoing} label is treated
-as a regular status level in the shape legend.}
+\item{arrow}{If \code{TRUE} (default), ongoing subjects get a rightward arrow.
+If \code{FALSE}, the \code{ongoing} label is treated as a regular status level and
+takes its symbol from the shape scale.}
 
-\item{size}{Point size; the ongoing arrow is scaled to match.}
+\item{size}{Symbol size.}
 
-\item{colour}{Point color, used for both the outline and (by default) the
-fill of the glyph, and for the ongoing arrow.}
+\item{colour}{Symbol color.}
 
-\item{fill}{Fill color for the solid glyphs (shapes 21-25). Defaults to
-\code{colour}.}
+\item{halo}{Color of the ring drawn around each symbol, which separates it
+from anything behind it. Use \code{NA} to disable (e.g. on dark backgrounds).}
 
-\item{stroke}{Outline width of the glyph.}
+\item{gap}{Distance between the lane end and the symbol, in points.}
 
-\item{halo}{Color of the ring drawn beneath each status glyph, separating
-it from the bar fill. Use \code{NA} to disable (e.g. on dark backgrounds).}
+\item{...}{Other arguments passed to the layers, such as \code{alpha}.}
 
-\item{...}{Other arguments passed to the \code{\link[ggplot2:geom_point]{ggplot2::geom_point()}} status
-layer.}
+\item{data}{Data for this layer. The default, \code{NULL}, uses the data
+supplied to \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}}; pass a data frame to draw lanes from a
+table of their own.}
 }
 \value{
-A list of ggplot2 layers (and, when \code{arrow = TRUE}, a scale that
-creates the arrow's legend entry).
+A list of ggplot2 layers.
 }
 \description{
-Draws a shaped point at the end of each lane indicating the subject's
-status (e.g. reason off study), with a legend generated automatically from
-the shape mapping. Subjects still on study (\code{NA} in \code{status_var}, or the
-value of \code{ongoing}) are drawn as a rightward arrow with its own legend
-entry.
+Draws a symbol just past the end of each lane showing the subject's status
+(e.g. reason off study), with a legend generated automatically from the
+shape mapping. Subjects still on study (\code{NA} in \code{status_var}, or the value
+of \code{ongoing}) get a rightward arrow, listed in the same legend.
+}
+\details{
+The symbol sits a fixed gap past the lane end rather than on it, so the
+lane end marks the time and the symbol labels it. With several rows per
+subject in the data (e.g. stacked segments), each subject still gets one
+symbol.
 }
 \examples{
 library(ggplot2)
@@ -69,6 +72,7 @@ patient_disposition |>
   ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +
   geom_swimlane_status(subject, weeks_on_study, reason_off_study) +
+  scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study") +
   theme_swimlane()
 }

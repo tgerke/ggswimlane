@@ -2,50 +2,56 @@
 % Please edit documentation in R/geom_swimlane_rug.R
 \name{geom_swimlane_rug}
 \alias{geom_swimlane_rug}
-\title{Mark baseline characteristics in the left margin of a swimlane}
+\title{Flag baseline characteristics beside each lane}
 \usage{
 geom_swimlane_rug(
   id_var,
   rug_var,
-  size = 2.3,
-  colour = "grey20",
-  fill = colour,
-  stroke = 0.75,
-  halo = "white",
-  ...
+  size = 2.6,
+  colour = "#8a8a8a",
+  ...,
+  shape = "dot",
+  offset = 1,
+  data = NULL
 )
 }
 \arguments{
 \item{id_var}{Column with the subject identifier, mapped to the y-axis.}
 
 \item{rug_var}{Column with the legend label for flagged subjects and \code{NA}
-otherwise, mapped to shape.}
+otherwise.}
 
-\item{size}{Point size.}
+\item{size}{Symbol size.}
 
-\item{colour}{Point color, used for both the outline and (by default) the
-fill of the glyph.}
+\item{colour}{Symbol color.}
 
-\item{fill}{Fill color for the solid glyphs (shapes 21-25). Defaults to
-\code{colour}.}
+\item{...}{Other arguments passed to the layer, such as \code{alpha}.}
 
-\item{stroke}{Outline width of the glyph.}
+\item{shape}{Symbol name (see \code{\link[=scale_shape_swimlane]{scale_shape_swimlane()}}) drawn for every
+flag. Use \code{NULL} to take symbols from the shape scale instead, which
+distinguishes the values of a \code{rug_var} with several levels.}
 
-\item{halo}{Color of the ring drawn beneath each glyph. Use \code{NA} to
-disable (e.g. on dark backgrounds).}
+\item{offset}{Which gutter column to draw in, counting outward from the
+lanes.}
 
-\item{...}{Other arguments passed to \code{\link[ggplot2:geom_point]{ggplot2::geom_point()}}.}
+\item{data}{Data for this layer. The default, \code{NULL}, uses the data
+supplied to \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}}; pass a data frame to draw lanes from a
+table of their own.}
 }
 \value{
 A list containing a ggplot2 layer.
 }
 \description{
-Draws a shaped point at the start of each lane, in the margin to the left
-of the bars, typically flagging a baseline characteristic such as prior
-therapy. The shape mapping generates a legend entry automatically.
-Subjects with \code{NA} in \code{rug_var} are skipped, so recode indicator columns
-to a legend label or \code{NA}, e.g.
-\code{dplyr::if_else(prior_drug == "Yes", "Prior therapy", NA)}.
+Draws a small symbol in the gutter between the subject labels and the
+lanes, typically flagging a baseline characteristic such as prior therapy.
+The legend entry is generated automatically. Subjects with \code{NA} in
+\code{rug_var} are skipped, so recode indicator columns to a legend label or
+\code{NA}, e.g. \code{dplyr::if_else(prior_drug == "Yes", "Prior therapy", NA)}.
+}
+\details{
+\code{\link[=theme_swimlane]{theme_swimlane()}} leaves room for one column of flags. For a second flag,
+add another \code{geom_swimlane_rug()} with \code{offset = 2} and a different
+\code{colour}, and widen the gutter with \code{theme_swimlane(gutter = 26)}.
 }
 \examples{
 library(ggplot2)
@@ -58,6 +64,7 @@ patient_disposition |>
   ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +
   geom_swimlane_rug(subject, prior_drug) +
+  scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study") +
   theme_swimlane()
 }

@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' class='svglite' data-engine-version='2.0' width='720.00pt' height='576.00pt' viewBox='0 0 720.00 576.00'>
+<defs>
+  <style type='text/css'><![CDATA[
+    .svglite line, .svglite polyline, .svglite polygon, .svglite path, .svglite rect, .svglite circle {
+      fill: none;
+      stroke: #000000;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-miterlimit: 10.00;
+    }
+  ]]></style>
+</defs>
+<rect width='100%' height='100%' style='stroke: none; fill: #FFFFFF;'/>
+<defs>
+  <clipPath id='cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA='>
+    <rect x='0.00' y='0.00' width='720.00' height='576.00' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
+<rect x='0.00' y='0.00' width='720.00' height='576.00' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
+</g>
+<defs>
+  <clipPath id='cpMzcuMzN8NzA2LjA1fDMyLjIyfDU1Mi42NQ=='>
+    <rect x='37.33' y='32.22' width='668.73' height='520.43' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMzcuMzN8NzA2LjA1fDMyLjIyfDU1Mi42NQ==)'>
+<polyline points='67.72,552.65 67.72,32.22 ' style='stroke-width: 0.64; stroke: #E7E7E7; stroke-linecap: butt;' />
+<polyline points='236.59,552.65 236.59,32.22 ' style='stroke-width: 0.64; stroke: #E7E7E7; stroke-linecap: butt;' />
+<polyline points='405.46,552.65 405.46,32.22 ' style='stroke-width: 0.64; stroke: #E7E7E7; stroke-linecap: butt;' />
+<polyline points='574.33,552.65 574.33,32.22 ' style='stroke-width: 0.64; stroke: #E7E7E7; stroke-linecap: butt;' />
+<polygon points='67.72,416.49 332.93,416.49 333.91,416.40 334.84,416.11 335.70,415.65 336.46,415.03 337.08,414.28 337.54,413.42 337.82,412.48 337.92,411.51 337.92,409.92 337.82,408.95 337.54,408.01 337.08,407.15 336.46,406.39 335.70,405.78 334.84,405.32 333.91,405.03 332.93,404.94 67.72,404.94 ' style='stroke-width: 0.75; stroke: none; fill: #257DE0;' />
+<polygon points='473.01,411.51 473.11,412.48 473.39,413.42 473.85,414.28 474.47,415.03 475.23,415.65 476.09,416.11 477.02,416.40 477.99,416.49 670.67,416.49 671.65,416.40 672.58,416.11 673.44,415.65 674.20,415.03 674.82,414.28 675.28,413.42 675.56,412.48 675.66,411.51 675.66,409.92 675.56,408.95 675.28,408.01 674.82,407.15 674.20,406.39 673.44,405.78 672.58,405.32 671.65,405.03 670.67,404.94 477.99,404.94 477.02,405.03 476.09,405.32 475.23,405.78 474.47,406.39 473.85,407.15 473.39,408.01 473.11,408.95 473.01,409.92 ' style='stroke-width: 0.75; stroke: none; fill: #257DE0;' />
+<polygon points='67.72,179.93 535.58,179.93 536.55,179.84 537.48,179.55 538.35,179.09 539.10,178.48 539.72,177.72 540.18,176.86 540.46,175.92 540.56,174.95 540.56,173.36 540.46,172.39 540.18,171.45 539.72,170.59 539.10,169.84 538.35,169.22 537.48,168.76 536.55,168.47 535.58,168.38 67.72,168.38 ' style='stroke-width: 0.75; stroke: none; fill: #257DE0;' />
+</g>
+<g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
+<polyline points='37.33,552.65 37.33,32.22 ' style='stroke-width: 0.64; stroke: #C2C2C2; stroke-linecap: butt;' />
+<text x='21.39' y='413.14' text-anchor='end' style='font-size: 7.04px; fill: #666666; font-family: sans;' textLength='7.44px' lengthAdjust='spacingAndGlyphs'>s1</text>
+<text x='21.39' y='176.58' text-anchor='end' style='font-size: 7.04px; fill: #666666; font-family: sans;' textLength='7.44px' lengthAdjust='spacingAndGlyphs'>s2</text>
+<text x='67.72' y='562.55' text-anchor='middle' style='font-size: 7.22px; fill: #666666; font-family: sans;' textLength='10.03px' lengthAdjust='spacingAndGlyphs'>0.0</text>
+<text x='236.59' y='562.55' text-anchor='middle' style='font-size: 7.22px; fill: #666666; font-family: sans;' textLength='10.03px' lengthAdjust='spacingAndGlyphs'>2.5</text>
+<text x='405.46' y='562.55' text-anchor='middle' style='font-size: 7.22px; fill: #666666; font-family: sans;' textLength='10.03px' lengthAdjust='spacingAndGlyphs'>5.0</text>
+<text x='574.33' y='562.55' text-anchor='middle' style='font-size: 7.22px; fill: #666666; font-family: sans;' textLength='10.03px' lengthAdjust='spacingAndGlyphs'>7.5</text>
+<text x='13.95' y='24.92' style='font-size: 15.95px; font-weight: bold; fill: #191919; font-family: sans;' textLength='131.20px' lengthAdjust='spacingAndGlyphs'>swimlane-intervals</text>
+</g>
+</svg>

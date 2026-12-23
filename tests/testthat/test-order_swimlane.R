@@ -19,6 +19,40 @@ test_that("order_swimlane sorts within groups, groups descending", {
   expect_equal(levels(out$lane), c("s4", "s3", "s2", "s1"))
 })
 
+test_that(".desc reverses the order within groups", {
+  expect_equal(
+    levels(order_swimlane(df_lanes(), lane, weeks, .desc = TRUE)$lane),
+    c("s3", "s1", "s4", "s2")
+  )
+  expect_equal(
+    levels(order_swimlane(df_lanes(), lane, weeks, arm, .desc = TRUE)$lane),
+    c("s3", "s4", "s1", "s2")
+  )
+})
+
+test_that("several rows per subject are ordered on one value per subject", {
+  # a totals 30 over three rows, b totals 20 in one
+  df_long <- data.frame(lane = c("a", "a", "a", "b"), weeks = c(10, 10, 10, 20))
+  out <- order_swimlane(df_long, lane, weeks)
+  expect_equal(levels(out$lane), c("b", "a"))
+  expect_equal(nrow(out), 4)
+
+  df_intervals <- data.frame(lane = c("a", "a", "b"), end = c(4, 9, 12))
+  expect_equal(
+    levels(order_swimlane(df_intervals, lane, end, .fun = max)$lane),
+    c("a", "b")
+  )
+})
+
+test_that("order_swimlane accepts dates", {
+  df_dates <- data.frame(
+    lane = c("s1", "s2"),
+    last_seen = as.Date(c("2026-03-01", "2026-01-15"))
+  )
+  out <- order_swimlane(df_dates, lane, last_seen, .fun = max)
+  expect_equal(levels(out$lane), c("s2", "s1"))
+})
+
 test_that("order_swimlane validates its inputs", {
   expect_snapshot(error = TRUE, order_swimlane(df_lanes(), nope, weeks))
   expect_snapshot(error = TRUE, order_swimlane(df_lanes(), lane, arm))

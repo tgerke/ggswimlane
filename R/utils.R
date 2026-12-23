@@ -24,13 +24,32 @@ check_swimlane_cols <- function(data, cols, fn) {
   invisible(data)
 }
 
-# Build a layer data function that validates required columns at plot-build
-# time, then applies a transformation to the plot data.
-swim_layer_data <- function(quos, fn, transform = identity) {
+# Build the `data` argument of a layer: validate the required columns, then
+# apply a transformation. With `data = NULL` this is a function of the plot
+# data, run when the plot is built; a data frame is transformed straight away.
+swim_layer_data <- function(quos, fn, transform = identity, data = NULL) {
   cols <- unlist(lapply(quos, quo_col_name))
-  function(data) {
+  prepare <- function(data) {
     check_swimlane_cols(data, cols, fn)
     transform(data)
+  }
+  if (is.null(data)) {
+    return(prepare)
+  }
+  if (is.function(data) || rlang::is_formula(data)) {
+    user_fn <- rlang::as_function(data)
+    return(function(data) prepare(user_fn(data)))
+  }
+  prepare(ggplot2::fortify(data))
+}
+
+swim_compose <- function(...) {
+  fns <- list(...)
+  function(data) {
+    for (fn in fns) {
+      data <- fn(data)
+    }
+    data
   }
 }
 
@@ -42,22 +61,117 @@ swim_drop_na <- function(quo) {
   }
 }
 
-# A point layer drawn beneath a marker layer to give it a halo ring that
-# separates the glyph from the bar fill. Same size-plus-stroke enlargement
-# for solid and open shapes: the extra stroke is what rims open outlines.
-swim_halo_layer <- function(mapping, data, size, stroke, halo) {
-  if (length(halo) != 1 || is.na(halo)) {
-    return(NULL)
+# A numeric identifier would otherwise get a continuous y-axis, with lanes
+# placed at their ID values. The `.swim_id` copy lets facet_swimlane() place
+# rows from a table that lacks the grouping column.
+swim_discrete_id <- function(id_quo) {
+  id <- quo_col_name(id_quo)
+  function(data) {
+    if (length(id) == 1 && is.numeric(data[[id]])) {
+      data[[id]] <- factor(data[[id]])
+    }
+    data$.swim_id <- as.character(rlang::eval_tidy(id_quo, data))
+    data
   }
-  list(
-    ggplot2::geom_point(
-      mapping = mapping,
-      data = data,
-      colour = halo,
-      fill = halo,
-      size = size + 0.4,
-      stroke = stroke + 1.5,
-      show.legend = FALSE
-    )
+}
+
+# Annotation layers draw one symbol per distinct observation, so plot data with
+# several rows per subject (stacked segments) does not overdraw them.
+swim_distinct <- function(quos) {
+  function(data) {
+    keys <- lapply(quos, rlang::eval_tidy, data = data)
+    data[!duplicated(as.data.frame(keys, col.names = seq_along(keys))), , drop = FALSE]
+  }
+}
+
+# Factor whose level order sets the legend order: the column's own levels (or
+# sorted values), then any levels in `last`.
+swim_legend_factor <- function(x, last = NULL) {
+  levels <- if (is.factor(x)) levels(x) else sort(unique(as.character(x)))
+  levels <- c(setdiff(levels, last), intersect(last, as.character(x)))
+  factor(as.character(x), levels = levels)
+}
+
+# Without an explicit order ggplot2 sorts legends by a hash of their contents,
+# so the order would change with the labels. Lanes come first, then symbols.
+swim_legend_order <- function(aesthetic) {
+  guide <- ggplot2::guide_legend(order = c(fill = 1, shape = 2)[[aesthetic]])
+  do.call(ggplot2::guides, stats::setNames(list(guide), aesthetic))
+}
+
+# A layer with a hook that runs each time the plot is built, once the layer's
+# data is known and before any scale is trained. ggplot2 calls setup_layer()
+# on every layer at that point, which is the one place a layer can see the
+# plot it belongs to. The plot is a per-build copy, so nothing persists.
+swim_layer <- function(..., hook = NULL, constructor = NULL) {
+  layer <- ggplot2::layer(...)
+  # ggplot2 names the constructor in build-time errors; without this it would
+  # name this internal helper instead of the function the user called
+  layer$constructor <- constructor %||% layer$constructor
+  if (is.null(hook)) {
+    return(layer)
+  }
+  ggplot2::ggproto(
+    NULL, layer,
+    setup_layer = function(self, data, plot) {
+      data <- ggplot2::ggproto_parent(layer, self)$setup_layer(data, plot)
+      hook(plot$scales)
+      data
+    }
   )
+}
+
+# ggplot2 orders a discrete axis by the first layer it trains on, so lanes
+# ordered with order_swimlane() would lose that order whenever a layer drawn
+# from another table came first. Lanes whose ID is a factor are put first, in
+# level order, whichever layer they arrive in.
+swim_lane_limits <- function(lanes) {
+  force(lanes)
+  structure(
+    function(x) c(intersect(lanes, x), sort(setdiff(x, lanes))),
+    class = c("swim_lane_limits", "function")
+  )
+}
+
+swim_lane_order_hook <- function(state) {
+  function(scales) {
+    if (is.null(state$lanes)) {
+      return()
+    }
+    if (!scales$has_scale("y")) {
+      scales$add(ggplot2::scale_y_discrete())
+    }
+    scale <- scales$get_scales("y")
+    if (inherits(scale$limits, "swim_lane_limits")) {
+      known <- environment(scale$limits)$lanes
+      scale$limits <- swim_lane_limits(union(known, state$lanes))
+    } else if (is.null(scale$limits)) {
+      scale$limits <- swim_lane_limits(state$lanes)
+    }
+  }
+}
+
+# Makes scale_shape_swimlane() the default shape scale for symbol layers, and
+# tells it which levels a layer draws with a symbol of its own, so the scale
+# neither spends a symbol on them nor hands the same symbol to another level.
+swim_shape_hook <- function(state) {
+  function(scales) {
+    if (!scales$has_scale("shape")) {
+      scales$add(scale_shape_swimlane())
+    }
+    scale <- scales$get_scales("shape")
+    if (inherits(scale, "ScaleShapeSwimlane")) {
+      scale$fixed <- c(scale$fixed, state$fixed)
+    }
+  }
+}
+
+swim_state <- function() {
+  new.env(parent = emptyenv())
+}
+
+# The levels a layer draws with one symbol of its own, named for the scale
+swim_fixed_levels <- function(x, glyph) {
+  present <- levels(droplevels(x))
+  stats::setNames(rep(glyph, length(present)), present)
 }

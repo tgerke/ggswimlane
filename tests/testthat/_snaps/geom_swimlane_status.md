@@ -3,7 +3,7 @@
     Code
       ggplot2::ggplot_build(p)
     Condition
-      Error in `ggplot2::geom_point()`:
+      Error in `geom_swimlane_status()`:
       ! Problem while computing layer data.
       i Error occurred in the 2nd layer.
       Caused by error:

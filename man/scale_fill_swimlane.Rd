@@ -7,42 +7,64 @@
 \alias{scale_shape_swimlane}
 \title{Discrete scales for swimlane plots}
 \usage{
-scale_fill_swimlane(...)
+scale_fill_swimlane(..., palette = "swimlane")
 
-scale_colour_swimlane(...)
+scale_colour_swimlane(..., palette = "swimlane")
 
-scale_color_swimlane(...)
+scale_color_swimlane(..., palette = "swimlane")
 
 scale_shape_swimlane(..., values = NULL)
 }
 \arguments{
 \item{...}{Arguments passed to \code{\link[ggplot2:discrete_scale]{ggplot2::discrete_scale()}}.}
 
-\item{values}{Optional vector of shapes for \code{scale_shape_swimlane()},
-named by level to pin statuses to shapes (as in
-\code{\link[ggplot2:scale_shape_manual]{ggplot2::scale_shape_manual()}}). Defaults to the built-in palette.}
+\item{palette}{Name of the color palette, \code{"swimlane"} or \code{"okabe_ito"}.}
+
+\item{values}{Optional vector of symbols for \code{scale_shape_swimlane()},
+named by level to pin statuses to symbols. Defaults to the built-in
+order.}
 }
 \value{
 A ggplot2 scale object.
 }
 \description{
-Color and fill scales built on a reordered \href{https://jfly.uni-koeln.de/color/}{Okabe-Ito palette} (colorblind-safe, 8 colors), and
-a shape scale of legible symbols (8 shapes, solid first). The fill scale
-uses a slight tint of the palette so that dark event markers stand out
-against the bars; the color scale keeps the full-strength hues. These are
-applied automatically by \code{\link[=geom_swimlane]{geom_swimlane()}}; use them directly to style
-additional layers, or replace them with any other discrete scale.
+Color, fill and shape scales for swimlane plots. \code{\link[=theme_swimlane]{theme_swimlane()}} already
+applies these palettes as the plot's defaults, so call the scales directly
+only to change an option, to style a plot that uses another theme, or to
+pin symbols to statuses.
 }
 \details{
-By default shapes are assigned in factor-level order, so two plots with
-different status levels assign different shapes to the same status. Pass a
-named \code{values} vector to \code{scale_shape_swimlane()} to pin each status to a
-shape across plots.
+Two color palettes are available, each with 8 colors ordered so that
+neighbours stay distinguishable to readers with color vision deficiency:
+\code{"swimlane"}, the default, and \code{"okabe_ito"}, a reordering of the
+\href{https://jfly.uni-koeln.de/color/}{Okabe-Ito palette} for work that needs
+to cite a published standard.
+
+Symbols are drawn as equal-area polygons, so they carry the same visual
+weight and render identically on every graphics device. The available names
+are \code{"circle"}, \code{"square"}, \code{"triangle"}, \code{"diamond"}, \code{"triangle_down"}
+and their outlined forms with the suffix \code{"_open"}, plus \code{"cross"},
+\code{"plus"}, \code{"star"}, \code{"bar"}, \code{"dot"} and \code{"arrow"}. Plotting-character
+numbers (e.g. \code{21}) are accepted and translated to the nearest symbol.
+
+By default symbols are assigned in legend order, so two plots with
+different statuses give the same status different symbols. Pass a named
+\code{values} vector to \code{scale_shape_swimlane()} to pin each status to a symbol
+across plots.
 }
 \examples{
 library(ggplot2)
 
-ggplot(patient_disposition) +
+p <- patient_disposition |>
+  order_swimlane(subject, weeks_on_study, cohort) |>
+  ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +
+  geom_swimlane_status(subject, weeks_on_study, reason_off_study) +
   theme_swimlane()
+
+p + scale_fill_swimlane(palette = "okabe_ito")
+
+p + scale_shape_swimlane(
+  values = c("Completed" = "star", "Adverse event" = "cross")
+)
 }

@@ -20,3 +20,41 @@ test_that("swim_drop_na removes rows where the quosure is NA", {
   drop_y <- swim_drop_na(rlang::quo(y))
   expect_equal(drop_y(df)$y, c("a", "b"))
 })
+
+test_that("swim_layer_data validates now for a data frame, later otherwise", {
+  df <- data.frame(a = 1:2)
+  quos <- list(rlang::quo(a))
+  expect_s3_class(swim_layer_data(quos, "geom_swimlane", data = df), "data.frame")
+  deferred <- swim_layer_data(quos, "geom_swimlane")
+  expect_type(deferred, "closure")
+  expect_equal(deferred(df), df)
+  from_fn <- swim_layer_data(quos, "geom_swimlane", data = function(d) d[1, , drop = FALSE])
+  expect_equal(nrow(from_fn(df)), 1)
+  expect_snapshot(
+    error = TRUE,
+    swim_layer_data(list(rlang::quo(b)), "geom_swimlane", data = df)
+  )
+})
+
+test_that("swim_distinct keeps one row per distinct observation", {
+  df <- data.frame(id = c("a", "a", "b"), t = c(1, 1, 1), other = 1:3)
+  out <- swim_distinct(list(rlang::quo(id), rlang::quo(t)))(df)
+  expect_equal(out$other, c(1, 3))
+})
+
+test_that("swim_legend_factor orders levels and moves chosen ones last", {
+  expect_equal(levels(swim_legend_factor(c("b", "a", "c"))), c("a", "b", "c"))
+  expect_equal(
+    levels(swim_legend_factor(c("b", "a", "c"), last = "a")), c("b", "c", "a")
+  )
+  x <- factor(c("b", "a"), levels = c("b", "a"))
+  expect_equal(levels(swim_legend_factor(x)), c("b", "a"))
+  # a level to move last is only added when it occurs
+  expect_equal(levels(swim_legend_factor(c("b", "a"), last = "z")), c("a", "b"))
+})
+
+test_that("swim_discrete_id makes numeric ids discrete and records the id", {
+  out <- swim_discrete_id(rlang::quo(id))(data.frame(id = c(20, 3)))
+  expect_s3_class(out$id, "factor")
+  expect_equal(out$.swim_id, c("20", "3"))
+})

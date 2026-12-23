@@ -12,5 +12,5 @@
       order_swimlane(df_lanes(), lane, arm)
     Condition
       Error:
-      ! `order_by` must be a numeric column.
+      ! `order_by` must be a numeric or date column.
 
