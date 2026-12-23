@@ -7,25 +7,27 @@ reference:
 - title: Build a swimlane
   contents:
   - geom_swimlane
+  - order_swimlane
+  - facet_swimlane
 - title: Annotate
   contents:
   - geom_swimlane_status
   - geom_swimlane_marker
   - geom_swimlane_rug
   - geom_swimlane_label
-- title: Order data
-  contents:
-  - order_swimlane
 - title: Scales and theme
   contents:
+  - scale_x_swimlane
   - scale_fill_swimlane
   - theme_swimlane
 - title: Data
   contents:
   - patient_disposition
+  - trial_subjects
 
 articles:
 - title: Articles
   navbar: ~
   contents:
   - gallery
+  - trial-tables

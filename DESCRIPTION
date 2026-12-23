@@ -1,6 +1,6 @@
 Package: ggswimlane
 Title: Create Clinical Trial Swimlanes with ggplot
-Version: 0.2.0
+Version: 0.3.0
 Authors@R:
     person(given = "Travis",
            family = "Gerke",
@@ -26,7 +26,6 @@ LazyData: true
 Suggests:
     knitr,
     rmarkdown,
-    scales,
     testthat (>= 3.0.0),
     tidyr,
     vdiffr

@@ -24,8 +24,8 @@ library(ggplot2)
 library(ggswimlane)
 ```
 
-All examples use the bundled `patient_disposition` data, a simulated
-disposition table for 20 trial participants.
+Most examples use the bundled `patient_disposition` data, a simulated
+disposition table with one row for each of 20 trial participants.
 
 ```{r}
 patient_disposition
@@ -33,46 +33,52 @@ patient_disposition
 
 ## A basic swimlane
 
-`geom_swimlane()` draws one bar per subject. `order_swimlane()` relevels the
-subject column first so lanes run shortest to longest, and
-`theme_swimlane()` supplies the finished look. Time axes read best with
-breaks at protocol-meaningful intervals, so every example here sets 12-week
-breaks rather than accepting the ggplot2 defaults:
+`geom_swimlane()` draws one lane per subject. `order_swimlane()` relevels the
+subject column first so lanes run shortest to longest from the bottom,
+`scale_x_swimlane()` starts the lanes at the axis and puts breaks at an
+interval that matches the visit schedule, and `theme_swimlane()` supplies the
+rest of the look.
 
-```{r basic, fig.alt="Swimlane plot of 20 subjects with blue bars ordered shortest to longest from the bottom"}
+```{r basic, fig.alt="Swimlane plot of 20 subjects with thin blue lanes, rounded at the right end, ordered shortest to longest from the bottom"}
 patient_disposition |>
   order_swimlane(subject, weeks_on_study) |>
   ggplot() +
   geom_swimlane(subject, weeks_on_study) +
-  scale_x_continuous(breaks = scales::breaks_width(12)) +
+  scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study") +
   theme_swimlane()
 ```
 
-Add a fill variable to color lanes by cohort; pass the same variable to
-`order_swimlane()` to group the lanes:
+## Cohorts
 
-```{r cohorts, fig.alt="Swimlane plot with lanes grouped and colored by cohort, blue for Cohort A and orange for Cohort B"}
+Add a fill variable to color lanes by cohort, and pass the same variable to
+`order_swimlane()` to keep each cohort's lanes together. `facet_swimlane()`
+then puts each cohort under its own header, with panels sized to the number
+of lanes they hold.
+
+```{r cohorts, fig.alt="Swimlane plot in two panels headed Cohort A and Cohort B, with blue lanes in the first and orange lanes in the second"}
 patient_disposition |>
   order_swimlane(subject, weeks_on_study, cohort) |>
   ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +
-  scale_x_continuous(breaks = scales::breaks_width(12)) +
+  facet_swimlane(cohort) +
+  scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study") +
   theme_swimlane()
 ```
 
 ## Annotating lanes
 
-Three layers mark events along each lane, and each generates its legend
-entry automatically:
+Three layers mark what happened along each lane, and each adds its own legend
+entry:
 
-* `geom_swimlane_status()` marks the end of each lane with the subject's
-  status; subjects still on study (`NA` status) get a rightward arrow.
-* `geom_swimlane_marker()` marks on-lane events such as responses.
-* `geom_swimlane_rug()` flags baseline characteristics in the left margin.
+* `geom_swimlane_status()` puts a symbol just past the end of each lane for
+  the subject's status. Subjects still on study (`NA` status) get an arrow.
+* `geom_swimlane_marker()` marks events on the lane, such as a response.
+* `geom_swimlane_rug()` flags a baseline characteristic with a small dot
+  beside the subject label.
 
-```{r annotated, fig.height=6, fig.alt="Swimlane plot colored by cohort with shaped points marking each subject's end-of-study status, partial responses, prior therapy flags in the left margin, and arrows for subjects still on study"}
+```{r annotated, fig.height=6, fig.alt="Swimlane plot in two cohort panels. A symbol past each lane end gives the reason off study, with arrows for subjects still on study. Diamonds on the lanes mark partial responses and grey dots beside the subject labels flag prior therapy."}
 patient_disposition |>
   mutate(
     prior_drug = if_else(prior_drug == "Yes", "Prior therapy", NA)
@@ -83,40 +89,25 @@ patient_disposition |>
   geom_swimlane_status(subject, weeks_on_study, reason_off_study) +
   geom_swimlane_marker(
     subject, partial_response,
-    marker_label = "Partial response"
+    marker_label = "Partial response", shape = "diamond"
   ) +
   geom_swimlane_rug(subject, prior_drug) +
-  scale_x_continuous(breaks = scales::breaks_width(12)) +
+  facet_swimlane(cohort) +
+  scale_x_swimlane(every = 12) +
   labs(title = "Time on study by subject", x = "Weeks on study") +
   theme_swimlane()
 ```
 
-## Two-color bars: stacked segments
+## Segments within a lane
 
-With one row per subject and phase, bar segments stack in factor-level
-order. Here each lane splits into treatment and follow-up phases; note that
-`order_swimlane()` runs before pivoting so lanes stay ordered by total
-duration.
+### Stacked durations
 
-Shapes assign in factor-level order, so a plot with different status levels
-would reshuffle them: this plot has no partial responses, and "Physician
-decision" would silently inherit the diamond that meant "Partial response"
-above. When a document has several swimlanes, pin each status to its shape
-with a named `values` vector:
+With one row per subject and phase, the segments stack in the factor-level
+order of the fill variable. Annotation layers still draw one symbol per
+subject, so the same long data can feed them.
 
-```{r stacked, fig.alt="Swimlane plot where each bar is split into a blue treatment segment followed by an orange follow-up segment, with the same status shapes as the previous figure"}
-status_shapes <- c(
-  "Adverse event" = 21,
-  "Completed" = 24,
-  "Disease progression" = 22,
-  "Partial response" = 23,
-  "Physician decision" = 25,
-  "Prior therapy" = 1,
-  "Withdrawal by subject" = 0
-)
-
-patient_disposition |>
-  order_swimlane(subject, weeks_on_study, cohort) |>
+```{r stacked, fig.alt="Swimlane plot where each lane is a blue treatment segment followed by an orange follow-up segment, separated by a hairline gap, with a status symbol past each lane end"}
+phases <- patient_disposition |>
   mutate(
     Treatment = weeks_on_treatment,
     `Follow-up` = weeks_on_study - weeks_on_treatment
@@ -126,70 +117,229 @@ patient_disposition |>
     names_to = "phase", values_to = "weeks"
   ) |>
   mutate(phase = factor(phase, levels = c("Treatment", "Follow-up"))) |>
-  ggplot() +
+  order_swimlane(subject, weeks, cohort)
+
+ggplot(phases) +
   geom_swimlane(subject, weeks, phase) +
   geom_swimlane_status(subject, weeks_on_study, reason_off_study) +
-  scale_shape_swimlane(
-    values = status_shapes,
-    guide = guide_legend(order = 3, nrow = 2)
-  ) +
-  scale_x_continuous(breaks = scales::breaks_width(12)) +
+  scale_x_swimlane(every = 12) +
   labs(title = "Treatment and follow-up phases", x = "Weeks on study") +
   theme_swimlane()
 ```
 
-## Text annotations
+`order_swimlane()` sorts on each subject's total here, because it sums the
+rows for a subject before ordering.
 
-Prefer text over symbols? `geom_swimlane_label()` writes each status past
-the end of its bar. Subjects with `NA` are skipped, which would leave
-ongoing subjects indistinguishable from missing data, so recode them to a
-label first. Widen the right margin to make room:
+### Intervals
 
-```{r labels, fig.alt="Swimlane plot with each subject's status, including On study, written as text just past the end of its bar"}
+Pass `start` and `end` instead of a duration and each row is drawn where it
+falls. That is how to show a gap, such as a held dose, or a second kind of
+time, such as follow-up after treatment. A small `width` turns a lane into a
+thin line.
+
+```{r intervals, fig.height=6.5, fig.alt="Swimlane plot of 27 subjects with blue lanes for time on treatment, some broken by a gap where dosing was held, and thin grey lines continuing through follow-up"}
+lanes <- order_swimlane(trial_treatment, subject, end, .fun = max)
+
+ggplot() +
+  geom_swimlane(subject, start = start, end = end, data = lanes) +
+  geom_swimlane(
+    subject,
+    start = treatment_end, end = followup_end,
+    data = trial_subjects, width = 0.12, fill = "#ccd0d7"
+  ) +
+  scale_x_swimlane(every = 3) +
+  labs(x = "Months since first dose") +
+  theme_swimlane()
+```
+
+The lanes and the follow-up lines come from two different tables. See
+`vignette("trial-tables")` for the full version of this figure, with events
+and dose-level panels.
+
+## Choosing symbols
+
+Symbols are assigned in legend order. To choose them yourself, either fix the
+symbol for one layer with `shape`, or pin statuses to symbols with a named
+vector in `scale_shape_swimlane()`. Any level you leave out takes the next
+symbol not already in use, so a partial list is enough. Pinning is also how
+to keep a status on the same symbol across the figures of a report.
+
+```{r symbols, fig.alt="Swimlane plot in which completed subjects are marked with a star and adverse events with a cross, while the other statuses keep their automatic symbols"}
+patient_disposition |>
+  order_swimlane(subject, weeks_on_study, cohort) |>
+  ggplot() +
+  geom_swimlane(subject, weeks_on_study, cohort) +
+  geom_swimlane_status(subject, weeks_on_study, reason_off_study) +
+  scale_shape_swimlane(
+    values = c("Completed" = "star", "Adverse event" = "cross")
+  ) +
+  scale_x_swimlane(every = 12) +
+  labs(x = "Weeks on study") +
+  theme_swimlane()
+```
+
+These are the symbol names. The first ten are handed out automatically, in
+this order; the rest are used only when you ask for them.
+
+```{r symbol-sheet, echo=FALSE, fig.height=3.4, fig.width=7, out.width="75%", fig.alt="Reference sheet of the sixteen symbol names, each drawn beside its name: circle, square, triangle, diamond, triangle_down, their five open forms, then star, cross, plus, bar, dot and arrow"}
+symbols <- c(
+  "circle", "square", "triangle", "diamond", "triangle_down",
+  "circle_open", "square_open", "triangle_open", "diamond_open",
+  "triangle_down_open", "star", "cross", "plus", "bar", "dot", "arrow"
+)
+sheet <- data.frame(
+  name = factor(symbols, levels = rev(symbols)),
+  column = rep(c("Assigned automatically", "By name"), c(10, 6)),
+  x = 0
+)
+ggplot(sheet) +
+  geom_swimlane_marker(name, x, marker_var = name) +
+  scale_shape_swimlane(values = setNames(symbols, symbols), guide = "none") +
+  facet_wrap(vars(column), scales = "free_y") +
+  scale_x_continuous(limits = c(-1, 1)) +
+  theme_swimlane(gutter = 6) +
+  theme(
+    axis.text.x = element_blank(), axis.title.x = element_blank(),
+    axis.line.y = element_blank(), panel.grid.major.x = element_blank(),
+    axis.text.y = element_text(family = "mono", size = 9)
+  )
+```
+
+## Coloring events
+
+Map a column to marker color with `colour_var`. When it is the same column
+as `marker_var`, the color and shape legends merge into one, and
+`scale_colour_manual()` sets the colors.
+
+```{r colours, fig.height=6.5, fig.alt="Swimlane plot with grey lanes and follow-up lines, and events drawn in color: blue diamonds for first response, orange bars for progression and dark crosses for death, in a single legend"}
+ggplot() +
+  geom_swimlane(
+    subject,
+    start = start, end = end,
+    data = lanes, fill = "#c9cdd4"
+  ) +
+  geom_swimlane(
+    subject,
+    start = treatment_end, end = followup_end,
+    data = trial_subjects, width = 0.12, fill = "#dcdfe4"
+  ) +
+  geom_swimlane_marker(
+    subject, month,
+    marker_var = event, colour_var = event, data = trial_events
+  ) +
+  scale_shape_swimlane(
+    values = c(
+      "First response" = "diamond", "Progression" = "bar", "Death" = "cross"
+    )
+  ) +
+  scale_colour_manual(
+    values = c(
+      "First response" = "#1757ac", "Progression" = "#d9541a",
+      "Death" = "#191919"
+    )
+  ) +
+  scale_x_swimlane(every = 3) +
+  labs(x = "Months since first dose") +
+  theme_swimlane()
+```
+
+## Text labels
+
+`geom_swimlane_label()` writes text a fixed gap past the end of each lane, as
+an alternative to status symbols. Subjects with `NA` are skipped, which would
+leave ongoing subjects looking the same as missing data, so recode them to a
+label first. `extra_margin_r` makes room for the longest label.
+
+```{r labels, fig.alt="Swimlane plot with each subject's status, including On study, written as grey text just past the end of its lane"}
 patient_disposition |>
   mutate(reason_off_study = coalesce(reason_off_study, "On study")) |>
   order_swimlane(subject, weeks_on_study, cohort) |>
   ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +
   geom_swimlane_label(subject, weeks_on_study, reason_off_study) +
-  scale_x_continuous(breaks = scales::breaks_width(12)) +
+  scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study") +
-  theme_swimlane(extra_margin_r = 60)
+  theme_swimlane(extra_margin_r = 70)
 ```
 
-## Customization
+## Legends
 
-The built-in scales step aside for any discrete scale you add (ggplot2
-prints a message when a scale is replaced). Theme settings pass through
-`theme_swimlane()`, including an inside legend:
+The legend sits in a sidebar by default, which holds at any figure width.
+For a wide figure, `legend = "top"` lays the keys out in rows aligned with
+the title. Legends have no title until you give them one with `labs()`.
 
-```{r custom, fig.alt="Swimlane plot with a green and orange Dark2 palette and the cohort legend placed inside the panel at the lower right"}
+```{r legend-top, fig.alt="Swimlane plot with the legend in rows across the top, a row for cohort titled Cohort and two rows of status symbols titled End of study"}
 patient_disposition |>
   order_swimlane(subject, weeks_on_study, cohort) |>
   ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +
-  scale_fill_brewer(palette = "Dark2") +
-  scale_x_continuous(breaks = scales::breaks_width(12)) +
+  geom_swimlane_status(subject, weeks_on_study, reason_off_study) +
+  scale_x_swimlane(every = 12) +
+  labs(x = "Weeks on study", fill = "Cohort", shape = "End of study") +
+  theme_swimlane(legend = "top")
+```
+
+## Colors and other theme settings
+
+`theme_swimlane()` carries the color palette, so adding a fill scale of your
+own replaces it without a message. `scale_fill_swimlane()` also offers the
+Okabe-Ito palette by name, for work that needs to cite a published
+colorblind-safe standard. Other theme settings pass through
+`theme_swimlane()`.
+
+```{r custom, fig.alt="Swimlane plot with Okabe-Ito blue and orange lanes, square lane ends and a larger base font"}
+patient_disposition |>
+  order_swimlane(subject, weeks_on_study, cohort) |>
+  ggplot() +
+  geom_swimlane(subject, weeks_on_study, cohort, radius = 0) +
+  scale_fill_swimlane(palette = "okabe_ito") +
+  scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study") +
-  theme_swimlane(
-    base_size = 12,
-    legend.position = "inside",
-    legend.position.inside = c(0.9, 0.15)
+  theme_swimlane(base_size = 12)
+```
+
+## Many subjects
+
+Lanes thin out as rows get shorter, and symbols shrink to fit, so a large
+cohort still fits on a page. What needs attention is the figure height and
+the subject labels: allow roughly a tenth of an inch per lane, and shrink or
+drop the labels.
+
+```{r dense, fig.height=8, fig.width=7.5, out.width="85%", fig.alt="Swimlane plot of 80 subjects in two arms on one page, with thin lanes, small status symbols and small subject labels"}
+set.seed(1)
+cohort_of_80 <- tibble(
+  subject = sprintf("%03d", sample(100:999, 80)),
+  arm = sample(c("Arm A", "Arm B"), 80, replace = TRUE),
+  weeks = round(rweibull(80, shape = 1.3, scale = 42), 1),
+  status = sample(
+    c("Completed", "Adverse event", "Disease progression", NA), 80,
+    replace = TRUE, prob = c(0.2, 0.15, 0.45, 0.2)
   )
+)
+
+cohort_of_80 |>
+  order_swimlane(subject, weeks, arm) |>
+  ggplot() +
+  geom_swimlane(subject, weeks, arm) +
+  geom_swimlane_status(subject, weeks, status) +
+  facet_swimlane(arm) +
+  scale_x_swimlane(every = 12) +
+  labs(x = "Weeks on study", caption = "Simulated data") +
+  theme_swimlane(axis.text.y = element_text(size = 5.5), gutter = 6)
 ```
 
 ## Fonts
 
-`theme_swimlane()` deliberately sets no font family, so plots use your
-graphics device's default and render the same everywhere. To use a house
-font, pass any installed font's name as `base_family`:
+`theme_swimlane()` sets no font family, so plots use your graphics device's
+default and render the same everywhere. To use a house font, pass any
+installed font's name as `base_family`:
 
 ```{r fonts, eval = FALSE}
 patient_disposition |>
   order_swimlane(subject, weeks_on_study, cohort) |>
   ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +
-  scale_x_continuous(breaks = scales::breaks_width(12)) +
+  scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study") +
   theme_swimlane(base_family = "Atkinson Hyperlegible")
 ```
@@ -198,4 +348,6 @@ Font lookup depends on the graphics device. The
 [ragg](https://ragg.r-lib.org) devices resolve any font installed on your
 system by name; in R Markdown or Quarto, set the chunk option
 `dev = "ragg_png"`. The base `pdf()` device only knows a handful of built-in
-typefaces, so for PDF output use `dev = "cairo_pdf"` instead.
+typefaces, so for PDF output with a house font use `dev = "cairo_pdf"` where
+it is available. Lanes and symbols are drawn as shapes and do not depend on
+a font, so they look the same on every device.

@@ -1,3 +1,95 @@
+# ggswimlane 0.3.0
+
+This release replaces how swimlanes are drawn and adds what was missing for
+building one from several tables. Code written for 0.2.0 runs unchanged in
+most cases; the figures it produces look different.
+
+## New look
+
+* Lanes are thin and rounded at the data end, drawn by a dedicated geom
+  instead of `geom_col()`. Thickness follows the row height up to a ceiling,
+  so a plot with few subjects keeps slim lanes and a plot with many still
+  fits on a page.
+* Symbols are drawn as equal-area polygons, so they carry the same visual
+  weight and look the same on every graphics device. The set adds `"arrow"`,
+  `"cross"`, `"plus"`, `"bar"`, `"star"` and `"dot"`, and symbols are now
+  named (`"diamond"`) instead of numbered. Plotting-character numbers are
+  still accepted and translated.
+* `geom_swimlane_status()` places its symbol a fixed gap past the lane end
+  instead of centred on it. The lane end marks the time and the symbol
+  labels it.
+* `geom_swimlane_rug()` draws a small dot in a gutter between the subject
+  labels and the lanes, where it no longer runs into the labels.
+* `theme_swimlane()` is redesigned: a clearer type hierarchy, left-aligned
+  group headers, and a legend in a sidebar by default. The new `legend`
+  argument moves it to the top or bottom, and `gutter` sets the space for rug
+  flags. With the legend in the sidebar, `extra_margin_r` adds its room
+  between the panel and the legend.
+* The default palette is new. The Okabe-Ito palette that was the default in
+  0.2.0 is available with `scale_fill_swimlane(palette = "okabe_ito")`.
+
+## New features
+
+* Every layer accepts `data`, so events, follow-up and status can each come
+  from their own table.
+* `geom_swimlane()` accepts `start` and `end` as an alternative to a
+  duration, for treatment gaps, follow-up after treatment, and anything else
+  that does not begin at zero. It also gains `fill` for a single color and
+  `radius` for the lane ends.
+* `facet_swimlane()` groups lanes under headers. A layer drawn from a table
+  without the grouping column follows each subject into that subject's
+  panel.
+* `scale_x_swimlane()` starts lanes at the axis and puts breaks at a regular
+  interval, e.g. `scale_x_swimlane(every = 12)`.
+* `geom_swimlane_marker()` gains `colour_var`, to map event color, and
+  `shape`, to fix the symbol for one layer. `geom_swimlane_rug()` gains
+  `shape` and `offset`.
+* `scale_shape_swimlane(values = )` accepts a partial named vector; levels
+  left out take the next symbol not already in use.
+* `order_swimlane()` gains `.fun`, to order data with several rows per
+  subject on one value per subject, and `.desc`. It accepts date columns.
+* `geom_swimlane_status()` and `geom_swimlane_label()` gain `gap`, the
+  distance from the lane end in points.
+* New example data: `trial_subjects`, `trial_treatment` and `trial_events`,
+  a simulated dose-escalation trial in three linked tables. The new vignette
+  "From trial tables to a swimlane" builds a figure from them.
+
+## Fixes
+
+* Annotation layers draw one symbol per subject when the plot data has
+  several rows per subject. Stacked-segment plots previously drew each
+  status symbol once per segment.
+* `order_swimlane()` on data with several rows per subject ordered on the
+  mean of each subject's rows. It now orders on their sum, or on `.fun`.
+* A plot in which no subject is ongoing no longer warns about alpha values.
+* A numeric subject ID is treated as discrete. It previously produced a
+  continuous axis with lanes placed at their ID values.
+* Text labels sit the same distance from every lane end. The gap previously
+  grew with the length of the label.
+* Lanes ordered with `order_swimlane()` keep that order when a layer from
+  another table is added first.
+
+## Breaking changes
+
+* ggplot2 >= 4.0.0 is now required.
+* Layers no longer add scales or a coordinate system to the plot. Adding
+  your own fill scale, shape scale or coord therefore prints no message, and
+  lane colors now come from `theme_swimlane()`. A plot that uses another
+  theme needs `scale_fill_swimlane()` to get the package palette.
+* `theme_swimlane()` shows legend titles when they are set with `labs()`,
+  and places the legend on the right. Use `legend = "bottom"` for the
+  previous position.
+* `geom_swimlane()` loses `position`; segments from a duration always stack
+  in the factor-level order of `fill_var`.
+* The `fill` and `stroke` arguments of `geom_swimlane_status()`,
+  `geom_swimlane_marker()` and `geom_swimlane_rug()` are removed, along with
+  the `halo` argument of `geom_swimlane_rug()` and the `hjust` argument of
+  `geom_swimlane_label()`, which `gap` replaces.
+* `scale_shape_swimlane()` returns symbol names, which only swimlane layers
+  can draw.
+* `scale_fill_swimlane()` no longer tints its colors; fill and color scales
+  share one palette.
+
 # ggswimlane 0.2.0
 
 * Default aesthetics modernized further: haloed markers, tinted (partially
