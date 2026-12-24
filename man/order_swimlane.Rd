@@ -4,19 +4,34 @@
 \alias{order_swimlane}
 \title{Order a tibble for swimlane plotting}
 \usage{
-order_swimlane(.data, id_var, order_by, order_within = NULL)
+order_swimlane(
+  .data,
+  id_var,
+  order_by,
+  order_within = NULL,
+  .fun = NULL,
+  .desc = FALSE
+)
 }
 \arguments{
-\item{.data}{A tibble or data.frame.}
+\item{.data}{A tibble or data.frame. Grouping is ignored for the ordering
+and kept in the result.}
 
 \item{id_var}{Row (often subject) ID; releveled in place.}
 
-\item{order_by}{Numeric variable to sort by, often time on study.}
+\item{order_by}{Numeric or date variable to sort by, often time on study.
+An expression such as \code{end - start} also works.}
 
 \item{order_within}{Optional variable to sort within, often cohort.}
+
+\item{.fun}{Function that reduces a subject's \code{order_by} values to one
+value. The default is \code{sum} for numbers and \code{max} for dates.}
+
+\item{.desc}{If \code{TRUE}, lanes run longest-to-shortest from the bottom up.}
 }
 \value{
-\code{.data} with \code{id_var} releveled as an ordered factor.
+\code{.data} with \code{id_var} converted to a factor whose levels are in
+lane order, bottom lane first.
 }
 \description{
 Relevels an identifying column (often subject ID) as a factor ordered by a
@@ -24,7 +39,29 @@ second variable (often study duration), with the option to perform this
 sorting within groups. Run before \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}} +
 \code{\link[=geom_swimlane]{geom_swimlane()}} so lanes appear shortest-to-longest from the bottom up.
 }
+\details{
+Data with several rows per subject (stacked segments or intervals) is
+ordered on one value per subject, found by applying \code{.fun} to that
+subject's rows. By default a numeric \code{order_by} is summed, which gives the
+total of stacked durations, and a date is reduced to its latest value. Use
+\code{.fun = max} when a numeric \code{order_by} holds interval end times.
+}
 \examples{
 patient_disposition |>
   order_swimlane(subject, weeks_on_study, cohort)
+
+# several rows per subject: order by each subject's last treatment month
+trial_treatment |>
+  order_swimlane(subject, end, .fun = max)
+
+# .desc = TRUE reverses the order, so the longest lane is at the bottom
+library(ggplot2)
+
+patient_disposition |>
+  order_swimlane(subject, weeks_on_study, .desc = TRUE) |>
+  ggplot() +
+  geom_swimlane(subject, weeks_on_study) +
+  scale_x_swimlane(every = 12) +
+  labs(x = "Weeks on study") +
+  theme_swimlane()
 }

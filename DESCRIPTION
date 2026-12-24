@@ -1,6 +1,6 @@
 Package: ggswimlane
 Title: Create Clinical Trial Swimlanes with ggplot
-Version: 0.2.0
+Version: 0.3.0
 Authors@R:
     person(given = "Travis",
            family = "Gerke",
@@ -16,7 +16,8 @@ Roxygen: list(markdown = TRUE)
 Imports:
     cli,
     dplyr,
-    ggplot2 (>= 3.5.0),
+    ggplot2 (>= 4.0.0),
+    grid,
     rlang,
     stats
 Depends:
@@ -25,7 +26,6 @@ LazyData: true
 Suggests:
     knitr,
     rmarkdown,
-    scales,
     testthat (>= 3.0.0),
     tidyr,
     vdiffr
@@ -33,4 +33,4 @@ Config/testthat/edition: 3
 URL: https://tgerke.github.io/ggswimlane, https://github.com/tgerke/ggswimlane
 BugReports: https://github.com/tgerke/ggswimlane/issues
 VignetteBuilder: knitr
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.0

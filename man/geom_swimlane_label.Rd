@@ -2,50 +2,64 @@
 % Please edit documentation in R/geom_swimlane_label.R
 \name{geom_swimlane_label}
 \alias{geom_swimlane_label}
-\title{Add text to the end of each swimlane bar}
+\title{Add text to the end of each lane}
 \usage{
 geom_swimlane_label(
   id_var,
   duration_var,
   label_var,
   size = 3,
-  hjust = -0.15,
-  colour = "grey30",
-  ...
+  colour = "#666666",
+  gap = 5,
+  ...,
+  data = NULL
 )
 }
 \arguments{
 \item{id_var}{Column with the subject identifier, mapped to the y-axis.}
 
-\item{duration_var}{Numeric column with the bar length, mapped to the
-x-axis.}
+\item{duration_var}{Numeric or date column with the position of the lane
+end: the
+lane's duration, or its \code{end} for lanes drawn from intervals.}
 
 \item{label_var}{Column with the annotation text.}
 
 \item{size}{Text size.}
 
-\item{hjust}{Horizontal justification; the small negative default nudges
-labels just past the bar end.}
-
 \item{colour}{Text color.}
 
-\item{...}{Other arguments passed to \code{\link[ggplot2:geom_text]{ggplot2::geom_text()}}.}
+\item{gap}{Distance between the lane end and the text, in points.}
+
+\item{...}{Other arguments passed to the layer, such as \code{fontface} or
+\code{alpha}.}
+
+\item{data}{Data for this layer. The default, \code{NULL}, uses the data
+supplied to \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}}; pass a data frame to draw the layer
+from a table of its own.}
 }
 \value{
 A list containing a ggplot2 layer.
 }
 \description{
-A text alternative to \code{\link[=geom_swimlane_status]{geom_swimlane_status()}}, annotating each lane just
-past the end of its bar. Subjects with \code{NA} in \code{label_var} are skipped.
+A text alternative to \code{\link[=geom_swimlane_status]{geom_swimlane_status()}}, annotating each lane a
+fixed gap past its end. Subjects with \code{NA} in \code{label_var} are skipped, and
+each subject gets one label, at the largest \code{duration_var} among their
+rows. Long labels on the longest lanes can run past the panel, so make room
+with \code{theme_swimlane(extra_margin_r = )}.
 }
 \examples{
 library(ggplot2)
 
+# Subjects still on study have NA here, so give them a label of their own
 patient_disposition |>
+  dplyr::mutate(
+    reason_off_study = dplyr::coalesce(reason_off_study, "On study")
+  ) |>
   order_swimlane(subject, weeks_on_study, cohort) |>
   ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +
   geom_swimlane_label(subject, weeks_on_study, reason_off_study) +
+  scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study") +
   theme_swimlane(extra_margin_r = 40)
 }

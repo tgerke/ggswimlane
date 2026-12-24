@@ -1,0 +1,242 @@
+---
+title: "From trial tables to a swimlane"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{From trial tables to a swimlane}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  message = FALSE,
+  fig.width = 9,
+  fig.height = 7.4,
+  out.width = "100%"
+)
+```
+
+```{r setup}
+library(dplyr)
+library(ggplot2)
+library(ggswimlane)
+```
+
+A swimlane usually combines data that lives in different tables. This article
+builds one from three, without first merging them into a single wide table.
+
+## The tables
+
+The package includes a simulated dose-escalation trial of 27 participants.
+All times are months since first dose.
+
+`trial_subjects` has one row per subject:
+
+```{r}
+trial_subjects
+```
+
+`trial_treatment` has one row per treatment interval. Five subjects had
+dosing held and restarted, so they have two rows:
+
+```{r}
+trial_treatment |>
+  filter(n() > 1, .by = subject)
+```
+
+`trial_events` has one row per event:
+
+```{r}
+trial_events
+```
+
+If your study follows CDISC ADaM, `trial_subjects` plays the part of the
+subject-level dataset (ADSL), and the other two tables would come from your
+exposure and response analysis datasets. Two things to check when you bring
+those in are covered [at the end](#bringing-your-own-data).
+
+## Step 1: order the lanes
+
+Lane order is a property of the data, set by releveling the subject column.
+`order_swimlane()` does that. The treatment table has several rows for some
+subjects, so `.fun = max` orders each subject on their last treatment month,
+and passing `dose` keeps each dose level together.
+
+```{r}
+lanes <- trial_treatment |>
+  left_join(
+    select(trial_subjects, subject, best_response),
+    by = "subject"
+  ) |>
+  order_swimlane(subject, end, dose, .fun = max)
+```
+
+Only this table needs ordering. Layers drawn from the other tables follow
+the same lane order, whichever layer is added first.
+
+## Step 2: draw treatment as intervals
+
+Passing `start` and `end` draws each row where it falls, which leaves a gap
+where dosing was held.
+
+```{r lanes, fig.alt="Swimlane plot of 27 subjects with lanes for time on treatment, colored by best overall response, some broken by a gap where dosing was held"}
+response_colors <- c(
+  "Complete response" = "#1757ac",
+  "Partial response" = "#6aabf1",
+  "Stable disease" = "#a7aebb",
+  "Progressive disease" = "#f18a59"
+)
+
+p <- ggplot() +
+  geom_swimlane(
+    subject,
+    start = start, end = end, fill_var = best_response,
+    data = lanes
+  ) +
+  scale_fill_manual(values = response_colors) +
+  scale_x_swimlane(every = 3) +
+  labs(x = "Months since first dose", fill = "Best overall response") +
+  theme_swimlane()
+
+p
+```
+
+Best overall response has an order, from complete response to progression,
+so the colors run from dark blue through grey to orange. The default palette
+is meant for categories with no order, such as cohorts.
+
+## Step 3: add follow-up
+
+Follow-up after treatment is a second interval per subject, from
+`treatment_end` to `followup_end` in the subject table. A small `width`
+draws it as a thin line. Subjects still on treatment have no follow-up yet,
+so their two columns are equal and nothing is drawn for them.
+
+```{r followup, fig.alt="The same plot with thin grey lines continuing through follow-up from the lane ends of subjects who have stopped treatment"}
+p <- p +
+  geom_swimlane(
+    subject,
+    start = treatment_end, end = followup_end,
+    data = trial_subjects, width = 0.12, fill = "#ccd0d7"
+  )
+
+p
+```
+
+## Step 4: mark events
+
+The events table has one row per event and no response or dose columns. It
+only needs the subject and the time. `marker_var` gives each event type its
+own symbol, and `scale_shape_swimlane()` pins the symbols that suit these
+events: a bar where treatment stops for progression and a cross for death.
+
+```{r events, fig.alt="The same plot with diamonds for first response, vertical bars for progression at the end of treatment and crosses for death at the end of follow-up"}
+p <- p +
+  geom_swimlane_marker(
+    subject, month,
+    marker_var = event, data = trial_events
+  ) +
+  scale_shape_swimlane(
+    values = c(
+      "First response" = "diamond", "Progression" = "bar", "Death" = "cross"
+    )
+  ) +
+  labs(shape = "Events")
+
+p
+```
+
+## Step 5: show how treatment ended
+
+`geom_swimlane_status()` puts a symbol just past the lane end for each
+subject's status, and an arrow where the status is `NA`. Here `end_reason`
+is `NA` for subjects still on treatment. Progression is already marked as an
+event, so those rows are filtered out. That leaves an arrow for each subject
+still on treatment and a symbol for the one subject who stopped because of
+an adverse event. The filter uses `%in%` because it keeps the `NA` rows,
+which `!=` would drop.
+
+```{r ongoing, fig.alt="The same plot with an arrow past the lane end of each subject still on treatment, and a circle past the lane end of the one subject who stopped for an adverse event"}
+p <- p +
+  geom_swimlane_status(
+    subject, treatment_end, end_reason,
+    ongoing = "Treatment ongoing",
+    data = filter(trial_subjects, !end_reason %in% "Progression")
+  )
+
+p
+```
+
+## Step 6: group by dose
+
+`facet_swimlane()` gives each dose level its own panel. The events table has
+no `dose` column, and it does not need one: each event follows its subject
+into that subject's panel.
+
+```{r dose, fig.alt="The finished plot in three panels headed 100 mg, 200 mg and 400 mg, each with its own subjects ordered by last treatment month"}
+p +
+  facet_swimlane(dose) +
+  labs(
+    title = "Treatment duration and response by dose level",
+    subtitle = paste(
+      "Lanes show time on treatment, with gaps for dose interruptions;",
+      "thin lines show follow-up"
+    ),
+    caption = "Simulated data"
+  )
+```
+
+With `facet_wrap()` in place of `facet_swimlane()`, ggplot2 would repeat the
+events in all three panels, because a layer with no faceting column is drawn
+in every panel. Joining `dose` onto the events table avoids that too.
+
+## Bringing your own data {#bringing-your-own-data}
+
+Two details tend to need attention when the tables come from analysis
+datasets.
+
+Time is often recorded as a study day. ADaM's relative day variables, such
+as `ASTDY` and `AENDY`, count from an anchor date and are usually derived so
+that the anchor date itself is day 1, with no day 0. If the axis should
+start at zero on the day of first dose, subtract 1 before converting, and
+check the derivation in your own specifications. A common convention for
+months is to divide days by 30.4375.
+
+```{r, eval = FALSE}
+exposure |>
+  mutate(
+    start = (ASTDY - 1) / 30.4375,
+    end = AENDY / 30.4375
+  )
+```
+
+`exposure` stands for your own table of treatment intervals. Only the start
+is shifted, so an interval from day 1 to day 28 starts at zero and keeps its
+full length of 28 days.
+
+Subject identifiers are the other. A swimlane shows one line per person, and
+a figure that circulates beyond the study team may not need the real
+identifier on the axis. Relabeling the lanes keeps the plot and drops the
+identifier:
+
+```{r masked, fig.height=3.6, fig.alt="Swimlane plot of the six subjects at 100 mg with lanes labeled Subject 1 to Subject 6 instead of their identifiers"}
+masked <- lanes |>
+  filter(dose == "100 mg") |>
+  mutate(
+    subject = droplevels(subject),
+    label = paste("Subject", nlevels(subject) - as.integer(subject) + 1)
+  )
+
+ggplot(masked) +
+  geom_swimlane(
+    subject,
+    start = start, end = end, fill_var = best_response
+  ) +
+  scale_y_discrete(labels = \(id) masked$label[match(id, masked$subject)]) +
+  scale_fill_manual(values = response_colors) +
+  scale_x_swimlane(every = 3) +
+  labs(x = "Months since first dose") +
+  theme_swimlane()
+```

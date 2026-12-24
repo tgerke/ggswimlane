@@ -1,34 +1,38 @@
-#' Mark end-of-lane status with shaped points
+#' Mark end-of-lane status with symbols
 #'
-#' Draws a shaped point at the end of each lane indicating the subject's
-#' status (e.g. reason off study), with a legend generated automatically from
-#' the shape mapping. Subjects still on study (`NA` in `status_var`, or the
-#' value of `ongoing`) are drawn as a rightward arrow with its own legend
-#' entry.
+#' Draws a symbol just past the end of each lane showing the subject's status
+#' (e.g. reason off study), with a legend generated automatically from the
+#' shape mapping. Subjects still on study (`NA` in `status_var`, or the value
+#' of `ongoing`) get a rightward arrow, listed in the same legend.
+#'
+#' @details
+#' The symbol sits a fixed gap past the lane end rather than on it, so the
+#' lane end marks the time and the symbol labels it. Each subject gets one
+#' symbol. When the data has several rows for a subject (stacked segments or
+#' intervals), it goes at the largest `duration_var` among them, so pass the
+#' total duration or the interval `end`.
 #'
 #' @param id_var Column with the subject identifier, mapped to the y-axis.
-#' @param duration_var Numeric column with the lane length, mapped to the
-#'   x-axis.
+#' @param duration_var Numeric or date column with the position of the lane
+#'   end: the
+#'   lane's duration, or its `end` for lanes drawn from intervals.
 #' @param status_var Column with the status label. `NA` values are treated as
 #'   ongoing.
 #' @param ongoing Legend label for ongoing subjects; also recognized as a
 #'   value of `status_var`.
-#' @param arrow If `TRUE` (default), ongoing subjects get a rightward arrow
-#'   with a separate legend entry. If `FALSE`, the `ongoing` label is treated
-#'   as a regular status level in the shape legend.
-#' @param size Point size; the ongoing arrow is scaled to match.
-#' @param colour Point color, used for both the outline and (by default) the
-#'   fill of the glyph, and for the ongoing arrow.
-#' @param fill Fill color for the solid glyphs (shapes 21-25). Defaults to
-#'   `colour`.
-#' @param stroke Outline width of the glyph.
-#' @param halo Color of the ring drawn beneath each status glyph, separating
-#'   it from the bar fill. Use `NA` to disable (e.g. on dark backgrounds).
-#' @param ... Other arguments passed to the [ggplot2::geom_point()] status
-#'   layer.
+#' @param arrow If `TRUE` (default), ongoing subjects get a rightward arrow.
+#'   If `FALSE`, the `ongoing` label is treated as a regular status level and
+#'   takes its symbol from the shape scale.
+#' @param size Symbol size.
+#' @param colour Symbol color.
+#' @param halo Color of the ring drawn around each symbol, which separates it
+#'   from anything behind it. Use `NA` to disable (e.g. on dark backgrounds).
+#' @param gap Distance between the lane end and the symbol, in points.
+#' @param ... Other arguments passed to the layers, such as `alpha` or
+#'   `show.legend`.
+#' @inheritParams geom_swimlane
 #'
-#' @return A list of ggplot2 layers (and, when `arrow = TRUE`, a scale that
-#'   creates the arrow's legend entry).
+#' @return A list of ggplot2 layers.
 #' @export
 #'
 #' @examples
@@ -39,94 +43,70 @@
 #'   ggplot() +
 #'   geom_swimlane(subject, weeks_on_study, cohort) +
 #'   geom_swimlane_status(subject, weeks_on_study, reason_off_study) +
+#'   scale_x_swimlane(every = 12) +
 #'   labs(x = "Weeks on study") +
 #'   theme_swimlane()
 geom_swimlane_status <- function(id_var, duration_var, status_var,
                                  ongoing = "On study", arrow = TRUE,
-                                 size = 2.8, colour = "grey20",
-                                 fill = colour, stroke = 0.75,
-                                 halo = "white", ...) {
-  status_quo <- rlang::enquo(status_var)
-  quos <- list(rlang::enquo(id_var), rlang::enquo(duration_var), status_quo)
+                                 size = 2.8, colour = "#191919",
+                                 halo = "white", gap = 4, ..., data = NULL) {
+  call <- rlang::current_call()
+  id_quo <- swim_as_column(rlang::enquo(id_var))
+  duration_quo <- swim_as_column(rlang::enquo(duration_var))
+  status_quo <- swim_as_column(rlang::enquo(status_var))
+  quos <- list(id_quo, duration_quo, status_quo)
+  dots <- swim_dots(..., colour = colour)
 
   recode_status <- function(data) {
-    status <- as.character(rlang::eval_tidy(status_quo, data))
-    data$.swim_status <- dplyr::coalesce(status, ongoing)
+    status <- rlang::eval_tidy(status_quo, data)
+    filled <- dplyr::coalesce(as.character(status), ongoing)
+    data$.swim_status <- swim_legend_factor(
+      if (is.factor(status)) factor(filled, levels = union(levels(status), ongoing)) else filled,
+      last = if (arrow) ongoing
+    )
     data
   }
-
+  keep <- function(is_ongoing) {
+    function(data) {
+      data[(data$.swim_status == ongoing) == is_ongoing, , drop = FALSE]
+    }
+  }
+  layer_data <- function(...) {
+    swim_layer_data(
+      quos, "geom_swimlane_status",
+      transform = swim_compose(
+        swim_discrete_id(id_quo), swim_lane_end(id_quo, duration_quo),
+        recode_status, ...
+      ),
+      data = data
+    )
+  }
   mapping <- ggplot2::aes(
-    y = {{ id_var }}, x = {{ duration_var }},
-    shape = .data$.swim_status
+    y = !!id_quo, x = !!duration_quo, shape = .data$.swim_status
   )
-
-  if (!arrow) {
-    layer_data <- swim_layer_data(quos, "geom_swimlane_status", recode_status)
-    return(c(
-      swim_halo_layer(mapping, layer_data, size, stroke, halo),
-      list(
-        ggplot2::geom_point(
-          mapping = mapping,
-          data = layer_data,
-          colour = colour,
-          fill = fill,
-          size = size,
-          stroke = stroke,
-          ...
-        )
-      )
+  state <- swim_state()
+  if (arrow) {
+    state$fixed <- stats::setNames("arrow", ongoing)
+  }
+  glyphs <- function(data, glyph = NULL) {
+    rlang::inject(swim_glyph_layer(
+      mapping, data,
+      glyph = glyph, nudge = gap, anchor = "left", halo = halo,
+      hook = swim_shape_hook(state), constructor = call,
+      show.legend = dots$show.legend, size = size, colour = dots$colour,
+      !!!dots$params
     ))
   }
 
-  duration_quo <- quos[[2]]
-  off_study <- swim_layer_data(quos, "geom_swimlane_status", function(data) {
-    data <- recode_status(data)
-    data[data$.swim_status != ongoing, , drop = FALSE]
-  })
-  on_study <- swim_layer_data(quos, "geom_swimlane_status", function(data) {
-    data <- recode_status(data)
-    # arrow shaft length: a fixed fraction of the longest lane
-    delta <- 0.02 * max(rlang::eval_tidy(duration_quo, data), na.rm = TRUE)
-    data <- data[data$.swim_status == ongoing, , drop = FALSE]
-    data$.swim_arrow_end <- rlang::eval_tidy(duration_quo, data) + delta
-    data
-  })
-
-  c(
-    swim_halo_layer(mapping, off_study, size, stroke, halo),
-    list(
-      ggplot2::geom_point(
-        mapping = mapping,
-        data = off_study,
-        colour = colour,
-        fill = fill,
-        size = size,
-        stroke = stroke,
-        ...
-      ),
-      # A constant alpha mapping gives the arrow its own legend entry without
-      # touching the shared shape scale; the key glyph inherits the arrow.
-      # Drawn as segment geometry, not a font glyph: arrowhead characters
-      # fail on the base pdf() device.
-      ggplot2::geom_segment(
-        mapping = ggplot2::aes(
-          y = {{ id_var }}, yend = {{ id_var }},
-          x = {{ duration_var }}, xend = .data$.swim_arrow_end,
-          alpha = !!ongoing
-        ),
-        data = on_study,
-        colour = colour,
-        linewidth = size * 0.25,
-        arrow = ggplot2::arrow(
-          type = "closed", angle = 28,
-          length = ggplot2::unit(size * 1.9, "pt")
-        )
-      ),
-      ggplot2::scale_alpha_manual(
-        values = stats::setNames(1, ongoing),
-        name = NULL,
-        guide = ggplot2::guide_legend(order = 2)
-      )
-    )
+  if (!arrow) {
+    return(list(glyphs(layer_data())))
+  }
+  # Both layers map shape to the status, so they share one legend, and ggplot2
+  # draws a key only from the layer whose data holds that status. The arrow
+  # layer therefore supplies the `ongoing` key even under a shape scale that
+  # knows nothing about arrows.
+  list(
+    glyphs(layer_data(keep(FALSE))),
+    glyphs(layer_data(keep(TRUE)), glyph = "arrow")
   )
 }

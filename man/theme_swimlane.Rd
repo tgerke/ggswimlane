@@ -4,7 +4,14 @@
 \alias{theme_swimlane}
 \title{A ggplot theme for swimlane plots}
 \usage{
-theme_swimlane(base_size = 11, base_family = "", extra_margin_r = 10, ...)
+theme_swimlane(
+  base_size = 11,
+  base_family = "",
+  extra_margin_r = 10,
+  ...,
+  legend = c("right", "top", "bottom", "none"),
+  gutter = 16
+)
 }
 \arguments{
 \item{base_size}{Base font size in pts, passed to
@@ -14,27 +21,50 @@ theme_swimlane(base_size = 11, base_family = "", extra_margin_r = 10, ...)
 The default \code{""} uses the graphics device's default font, which works on
 every system; pass an installed font's name to use a house font.}
 
-\item{extra_margin_r}{Extra right margin in pts, to make room for
-annotations that extend past the last bar (e.g. \code{\link[=geom_swimlane_label]{geom_swimlane_label()}}).}
+\item{extra_margin_r}{Extra room to the right of the panel in pts, for
+annotations that extend past the last lane (e.g.
+\code{\link[=geom_swimlane_label]{geom_swimlane_label()}}). With the legend on the right, the room goes
+between the panel and the legend, or at the right edge of the plot when
+no legend is drawn.}
 
 \item{...}{Further arguments passed to \code{\link[ggplot2:theme]{ggplot2::theme()}}, overriding the
-defaults set here. For an inside legend, use
-\verb{legend.position = "inside", legend.position.inside = c(x, y)}.}
+defaults set here.}
+
+\item{legend}{Where to put the legend. \code{"right"}, the default, stacks the
+keys in a sidebar that holds at any figure width. \code{"top"} and \code{"bottom"}
+lay them out in rows aligned with the title, which suits wide figures.
+Use \code{"none"} to drop the legend.}
+
+\item{gutter}{Space between the subject labels and the lanes, in pts,
+where \code{\link[=geom_swimlane_rug]{geom_swimlane_rug()}} draws its flags. The default fits one column
+of flags; add about 10 for each further column.}
 }
 \value{
 A ggplot2 theme object.
 }
 \description{
-A minimal horizontal-bar theme: no lane gridlines, light vertical
-gridlines, no y-axis title, and legends along the bottom. Legend titles
-are suppressed since swimlane legends (cohort fills, event symbols) are
-typically self-explanatory; restore them via \code{...} if needed.
+A quiet theme built for horizontal lanes: hairline vertical gridlines, no
+lane gridlines, muted subject labels, left-aligned group headers, and a
+legend placed where it cannot run off the figure. The theme also carries
+the package's color palette as the plot's default, which is how lanes get
+their colors without a fill scale being added.
+}
+\details{
+Legends have no title unless you give them one: the swimlane layers leave
+the titles empty, since cohort fills and event symbols usually explain
+themselves. Add a title with \code{\link[ggplot2:labs]{ggplot2::labs()}}, e.g.
+\code{labs(fill = "Cohort", shape = "Events")}.
 }
 \examples{
 library(ggplot2)
 
-ggplot(patient_disposition) +
+p <- patient_disposition |>
+  order_swimlane(subject, weeks_on_study, cohort) |>
+  ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +
-  labs(x = "Weeks on study") +
-  theme_swimlane()
+  scale_x_swimlane(every = 12) +
+  labs(x = "Weeks on study")
+
+p + theme_swimlane()
+p + theme_swimlane(legend = "top")
 }

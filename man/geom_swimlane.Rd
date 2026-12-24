@@ -2,51 +2,81 @@
 % Please edit documentation in R/geom_swimlane.R
 \name{geom_swimlane}
 \alias{geom_swimlane}
-\title{Swimlane bars}
+\title{Swimlane lanes}
 \usage{
 geom_swimlane(
   id_var,
-  duration_var,
+  duration_var = NULL,
   fill_var = NULL,
-  width = 0.6,
-  position = ggplot2::position_stack(reverse = TRUE),
-  ...
+  ...,
+  start = NULL,
+  end = NULL,
+  data = NULL,
+  fill = NULL,
+  width = 0.58,
+  radius = 5
 )
 }
 \arguments{
 \item{id_var}{Column with the subject identifier, mapped to the y-axis.
-Use \code{\link[=order_swimlane]{order_swimlane()}} first to control lane order.}
+Use \code{\link[=order_swimlane]{order_swimlane()}} first to control lane order. A numeric column is
+treated as discrete.}
 
-\item{duration_var}{Numeric column with the bar length, mapped to the
-x-axis.}
+\item{duration_var}{Numeric column with the lane length, mapped to the
+x-axis. Omit when supplying \code{start} and \code{end}.}
 
-\item{fill_var}{Optional column mapped to bar fill. With one row per
+\item{fill_var}{Optional column mapped to lane fill. With one row per
 subject this colors whole lanes (e.g. by cohort); with multiple rows per
-subject the segments stack (e.g. treatment phases).}
+subject it colors each segment.}
 
-\item{width}{Bar width.}
+\item{...}{Other arguments passed to the layer, such as \code{alpha} or
+\code{show.legend}.}
 
-\item{position}{Position adjustment. The default stacks segments in
-factor-level order, so the first level of \code{fill_var} starts at zero.}
+\item{start, end}{Columns with the start and end of each segment, as an
+alternative to \code{duration_var}.}
 
-\item{...}{Other arguments passed to \code{\link[ggplot2:geom_col]{ggplot2::geom_col()}}.}
+\item{data}{Data for this layer. The default, \code{NULL}, uses the data
+supplied to \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}}; pass a data frame to draw the layer
+from a table of its own.}
+
+\item{fill}{A single color for every lane, as an alternative to mapping
+\code{fill_var}.}
+
+\item{width}{Lane thickness as a fraction of the row height. Use a small
+value (e.g. \code{0.12}) to draw a thin line, such as follow-up after
+treatment.}
+
+\item{radius}{Corner radius of the rounded lane ends, in points. Use \code{0}
+for square ends.}
 }
 \value{
-A list of ggplot2 layers, scales, and a coord.
+A list containing a ggplot2 layer.
 }
 \description{
-The core layer of a swimlane plot: one horizontal bar per subject, with
-subjects on the y-axis and duration on the x-axis. Optionally filled by a
-grouping variable, either one row per subject (e.g. cohort) or several
-rows per subject for stacked segments (e.g. treatment phases).
+The core layer of a swimlane plot: one horizontal lane per subject, with
+subjects on the y-axis and time on the x-axis. Lanes are drawn thin, square
+at their origin and rounded at the data end.
 }
 \details{
-In addition to the bars, this function adds \code{\link[=scale_fill_swimlane]{scale_fill_swimlane()}} (when
-\code{fill_var} is supplied), \code{\link[=scale_shape_swimlane]{scale_shape_swimlane()}} (shared by the
-annotation layers such as \code{\link[=geom_swimlane_status]{geom_swimlane_status()}}), and
-\code{\link[ggplot2:coord_cartesian]{ggplot2::coord_cartesian()}} with \code{clip = "off"} so annotations may extend
-into the plot margins. Adding your own fill or shape scale replaces the
-built-in one; ggplot2 will print its standard message when that happens.
+There are two ways to say where a lane runs:
+\itemize{
+\item Pass \code{duration_var} to give a duration, and each lane starts at zero.
+With several rows per subject the segments stack in the factor-level
+order of \code{fill_var} (e.g. treatment phases), separated by a hairline gap.
+\item Pass \code{start} and \code{end} to give an interval, and each row is drawn where
+it falls. Several rows per subject can then leave gaps between them
+(e.g. dose interruptions) or begin after time zero (e.g. follow-up after
+treatment ends). A row whose \code{start} equals its \code{end} draws nothing.
+Dates work as well as numbers, and give a date axis.
+}
+
+Fill colors come from \code{\link[=theme_swimlane]{theme_swimlane()}}, which carries the package palette
+as the plot's default, so adding your own fill scale replaces it without a
+message. Lane thickness follows the row height up to a ceiling, which keeps
+lanes slim when a plot has only a few subjects.
+
+Lanes ordered with \code{\link[=order_swimlane]{order_swimlane()}} keep that order even when another
+layer, drawn from a table with unordered IDs, is added first.
 }
 \examples{
 library(ggplot2)
@@ -55,6 +85,16 @@ patient_disposition |>
   order_swimlane(subject, weeks_on_study, cohort) |>
   ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +
+  scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study") +
+  theme_swimlane()
+
+# Intervals: treatment periods with gaps for dose interruptions
+trial_treatment |>
+  order_swimlane(subject, end, .fun = max) |>
+  ggplot() +
+  geom_swimlane(subject, start = start, end = end) +
+  scale_x_swimlane(every = 3) +
+  labs(x = "Months since first dose") +
   theme_swimlane()
 }
