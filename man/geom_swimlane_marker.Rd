@@ -22,7 +22,8 @@ geom_swimlane_marker(
 \arguments{
 \item{id_var}{Column with the subject identifier, mapped to the y-axis.}
 
-\item{time_var}{Numeric column with the event time, mapped to the x-axis.
+\item{time_var}{Numeric or date column with the event time, mapped to the
+x-axis.
 \code{NA} means no event for that row.}
 
 \item{marker_var}{Optional column mapped to shape, for data with several
@@ -34,8 +35,8 @@ event types. Cannot be combined with \code{marker_label}.}
 \item{size}{Symbol size.}
 
 \item{colour}{Symbol color: one color, or a vector named by the values of
-\code{marker_var} to color each event type. Ignored when \code{colour_var} is
-supplied.}
+\code{marker_var} to color each event type. A single color is ignored when
+\code{colour_var} is supplied, and a named vector cannot be combined with it.}
 
 \item{halo}{Color of the ring drawn around each symbol, separating it from
 the lane. Use \code{NA} to disable (e.g. on dark backgrounds).}
@@ -92,5 +93,27 @@ patient_disposition |>
   ) +
   scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study") +
+  theme_swimlane()
+
+# Several event types from a table of their own, colored by type
+ggplot() +
+  geom_swimlane(
+    subject,
+    start = start, end = end,
+    data = order_swimlane(trial_treatment, subject, end, .fun = max),
+    fill = "#c9cdd4"
+  ) +
+  geom_swimlane(
+    subject,
+    start = treatment_end, end = followup_end,
+    data = trial_subjects, width = 0.12, fill = "#dcdfe4"
+  ) +
+  geom_swimlane_marker(
+    subject, month,
+    marker_var = event, data = trial_events,
+    colour = c("First response" = "#1757ac", "Progression" = "#d9541a")
+  ) +
+  scale_x_swimlane(every = 3) +
+  labs(x = "Months since first dose") +
   theme_swimlane()
 }

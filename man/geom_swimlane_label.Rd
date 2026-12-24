@@ -18,7 +18,8 @@ geom_swimlane_label(
 \arguments{
 \item{id_var}{Column with the subject identifier, mapped to the y-axis.}
 
-\item{duration_var}{Numeric column with the position of the lane end: the
+\item{duration_var}{Numeric or date column with the position of the lane
+end: the
 lane's duration, or its \code{end} for lanes drawn from intervals.}
 
 \item{label_var}{Column with the annotation text.}
@@ -49,7 +50,11 @@ with \code{theme_swimlane(extra_margin_r = )}.
 \examples{
 library(ggplot2)
 
+# Subjects still on study have NA here, so give them a label of their own
 patient_disposition |>
+  dplyr::mutate(
+    reason_off_study = dplyr::coalesce(reason_off_study, "On study")
+  ) |>
   order_swimlane(subject, weeks_on_study, cohort) |>
   ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +

@@ -13,7 +13,8 @@
 #' total duration or the interval `end`.
 #'
 #' @param id_var Column with the subject identifier, mapped to the y-axis.
-#' @param duration_var Numeric column with the position of the lane end: the
+#' @param duration_var Numeric or date column with the position of the lane
+#'   end: the
 #'   lane's duration, or its `end` for lanes drawn from intervals.
 #' @param status_var Column with the status label. `NA` values are treated as
 #'   ongoing.

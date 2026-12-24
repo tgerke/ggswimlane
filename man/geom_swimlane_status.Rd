@@ -21,7 +21,8 @@ geom_swimlane_status(
 \arguments{
 \item{id_var}{Column with the subject identifier, mapped to the y-axis.}
 
-\item{duration_var}{Numeric column with the position of the lane end: the
+\item{duration_var}{Numeric or date column with the position of the lane
+end: the
 lane's duration, or its \code{end} for lanes drawn from intervals.}
 
 \item{status_var}{Column with the status label. \code{NA} values are treated as

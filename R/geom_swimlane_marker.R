@@ -24,7 +24,8 @@
 #' exactly the same levels.
 #'
 #' @param id_var Column with the subject identifier, mapped to the y-axis.
-#' @param time_var Numeric column with the event time, mapped to the x-axis.
+#' @param time_var Numeric or date column with the event time, mapped to the
+#'   x-axis.
 #'   `NA` means no event for that row.
 #' @param marker_var Optional column mapped to shape, for data with several
 #'   event types. Cannot be combined with `marker_label`.
@@ -32,8 +33,8 @@
 #'   (e.g. `"Partial response"`). Cannot be combined with `marker_var`.
 #' @param size Symbol size.
 #' @param colour Symbol color: one color, or a vector named by the values of
-#'   `marker_var` to color each event type. Ignored when `colour_var` is
-#'   supplied.
+#'   `marker_var` to color each event type. A single color is ignored when
+#'   `colour_var` is supplied, and a named vector cannot be combined with it.
 #' @param halo Color of the ring drawn around each symbol, separating it from
 #'   the lane. Use `NA` to disable (e.g. on dark backgrounds).
 #' @param ... Other arguments passed to the layer, such as `alpha` or
@@ -60,6 +61,28 @@
 #'   ) +
 #'   scale_x_swimlane(every = 12) +
 #'   labs(x = "Weeks on study") +
+#'   theme_swimlane()
+#'
+#' # Several event types from a table of their own, colored by type
+#' ggplot() +
+#'   geom_swimlane(
+#'     subject,
+#'     start = start, end = end,
+#'     data = order_swimlane(trial_treatment, subject, end, .fun = max),
+#'     fill = "#c9cdd4"
+#'   ) +
+#'   geom_swimlane(
+#'     subject,
+#'     start = treatment_end, end = followup_end,
+#'     data = trial_subjects, width = 0.12, fill = "#dcdfe4"
+#'   ) +
+#'   geom_swimlane_marker(
+#'     subject, month,
+#'     marker_var = event, data = trial_events,
+#'     colour = c("First response" = "#1757ac", "Progression" = "#d9541a")
+#'   ) +
+#'   scale_x_swimlane(every = 3) +
+#'   labs(x = "Months since first dose") +
 #'   theme_swimlane()
 geom_swimlane_marker <- function(id_var, time_var, marker_var = NULL,
                                  marker_label = NULL, size = 2.8,

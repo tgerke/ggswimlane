@@ -30,7 +30,9 @@ pak::pak("tgerke/ggswimlane")
 ## One table
 
 The bundled `patient_disposition` data has one row per subject. Order
-the lanes, then add a layer for each thing you want to show:
+the lanes, then add a layer for each thing you want to show.
+`geom_swimlane_rug()` flags each subject whose value is not `NA` and
+uses that value as the legend label, so `prior_drug` is recoded first:
 
 ``` r
 library(dplyr)
@@ -69,7 +71,8 @@ Trial data usually arrives as several tables: one row per subject, one
 per treatment interval, one per event. Every layer accepts its own
 `data`, so each table can be drawn as it is. Here the lanes come from
 `trial_treatment`, with gaps where dosing was held, and the events come
-from `trial_events`:
+from `trial_events`. Progression is one of those events, so the status
+layer is given only the subjects whose treatment did not end that way:
 
 ``` r
 response_colors <- c(
@@ -104,7 +107,7 @@ ggplot() +
   geom_swimlane_status(
     subject, treatment_end, end_reason,
     ongoing = "Treatment ongoing",
-    data = filter(trial_subjects, is.na(end_reason))
+    data = filter(trial_subjects, !end_reason %in% "Progression")
   ) +
   facet_swimlane(dose) +
   scale_fill_manual(values = response_colors) +
@@ -128,13 +131,14 @@ ggplot() +
   theme_swimlane()
 ```
 
-<img src="man/figures/README-trial-1.png" alt="Swimlane plot of 27 subjects in three panels by dose level: 100, 200 and 400 mg. Lanes show time on treatment in months, colored by best overall response, with gaps for dose interruptions. Thin grey lines continue each lane through follow-up. Diamonds mark first response, vertical bars mark progression, crosses mark death, and arrows mark treatment that is still ongoing." width="100%" />
+<img src="man/figures/README-trial-1.png" alt="Swimlane plot of 27 subjects in three panels by dose level: 100, 200 and 400 mg. Lanes show time on treatment in months, colored by best overall response, with gaps for dose interruptions. Thin grey lines continue the lanes of subjects who have stopped treatment through follow-up. Diamonds mark first response, vertical bars mark progression, crosses mark death, a circle marks the one treatment stopped for an adverse event, and arrows mark treatment that is still ongoing." width="100%" />
 
 ## Learn more
 
 - The
   [gallery](https://tgerke.github.io/ggswimlane/articles/gallery.html)
-  covers each layer, the symbol set, legend placement and fonts.
+  covers each layer, calendar dates, symbols and colors, legends, themes
+  and fonts.
 - [From trial tables to a
   swimlane](https://tgerke.github.io/ggswimlane/articles/trial-tables.html)
   builds the second figure step by step and explains how the layers line

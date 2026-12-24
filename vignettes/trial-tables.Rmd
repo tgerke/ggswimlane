@@ -114,7 +114,7 @@ Follow-up after treatment is a second interval per subject, from
 draws it as a thin line. Subjects still on treatment have no follow-up yet,
 so their two columns are equal and nothing is drawn for them.
 
-```{r followup, fig.alt="The same plot with thin grey lines continuing each lane from the end of treatment through follow-up"}
+```{r followup, fig.alt="The same plot with thin grey lines continuing through follow-up from the lane ends of subjects who have stopped treatment"}
 p <- p +
   geom_swimlane(
     subject,
@@ -148,19 +148,22 @@ p <- p +
 p
 ```
 
-## Step 5: show who is still on treatment
+## Step 5: show how treatment ended
 
-`geom_swimlane_status()` draws an arrow for subjects whose status is `NA`.
-Here `end_reason` is `NA` for subjects still on treatment, and filtering to
-those rows keeps the other end reasons off the figure, since progression is
-already marked as an event.
+`geom_swimlane_status()` puts a symbol just past the lane end for each
+subject's status, and an arrow where the status is `NA`. Here `end_reason`
+is `NA` for subjects still on treatment. Progression is already marked as an
+event, so those rows are filtered out. That leaves an arrow for each subject
+still on treatment and a symbol for the one subject who stopped because of
+an adverse event. The filter uses `%in%` because it keeps the `NA` rows,
+which `!=` would drop.
 
-```{r ongoing, fig.alt="The same plot with an arrow past the lane end of each subject still on treatment"}
+```{r ongoing, fig.alt="The same plot with an arrow past the lane end of each subject still on treatment, and a circle past the lane end of the one subject who stopped for an adverse event"}
 p <- p +
   geom_swimlane_status(
     subject, treatment_end, end_reason,
     ongoing = "Treatment ongoing",
-    data = filter(trial_subjects, is.na(end_reason))
+    data = filter(trial_subjects, !end_reason %in% "Progression")
   )
 
 p
@@ -172,7 +175,7 @@ p
 no `dose` column, and it does not need one: each event follows its subject
 into that subject's panel.
 
-```{r dose, fig.alt="The finished plot in three panels headed 100 mg, 200 mg and 400 mg, each with its own subjects ordered by time on treatment"}
+```{r dose, fig.alt="The finished plot in three panels headed 100 mg, 200 mg and 400 mg, each with its own subjects ordered by last treatment month"}
 p +
   facet_swimlane(dose) +
   labs(
@@ -208,6 +211,10 @@ exposure |>
     end = AENDY / 30.4375
   )
 ```
+
+`exposure` stands for your own table of treatment intervals. Only the start
+is shifted, so an interval from day 1 to day 28 starts at zero and keeps its
+full length of 28 days.
 
 Subject identifiers are the other. A swimlane shows one line per person, and
 a figure that circulates beyond the study team may not need the real

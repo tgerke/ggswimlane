@@ -30,9 +30,20 @@
 #' patient_disposition |>
 #'   order_swimlane(subject, weeks_on_study, cohort)
 #'
-#' # several rows per subject: order by each subject's last treatment day
+#' # several rows per subject: order by each subject's last treatment month
 #' trial_treatment |>
 #'   order_swimlane(subject, end, .fun = max)
+#'
+#' # .desc = TRUE reverses the order, so the longest lane is at the bottom
+#' library(ggplot2)
+#'
+#' patient_disposition |>
+#'   order_swimlane(subject, weeks_on_study, .desc = TRUE) |>
+#'   ggplot() +
+#'   geom_swimlane(subject, weeks_on_study) +
+#'   scale_x_swimlane(every = 12) +
+#'   labs(x = "Weeks on study") +
+#'   theme_swimlane()
 order_swimlane <- function(.data, id_var, order_by, order_within = NULL,
                            .fun = NULL, .desc = FALSE) {
   id_sym <- rlang::ensym(id_var)

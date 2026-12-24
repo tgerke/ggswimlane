@@ -10,9 +10,9 @@
 #' swimlane layer drawn from another table, such as events passed to
 #' [geom_swimlane_marker()], follows each subject into that subject's panel.
 #' With [ggplot2::facet_wrap()] the same layer would be repeated in every
-#' panel. A subject who appears in more than one group has such rows drawn in
-#' each of their panels, and rows for subjects that appear in no group are
-#' dropped with a warning.
+#' panel. If a subject appears in more than one group, that layer's rows for
+#' the subject are drawn in each of the subject's panels. Rows for subjects
+#' that appear in no group are dropped with a warning.
 #'
 #' @param group_var Column to group lanes by. It has to be a column name; to
 #'   group on a computed value, add it to the data first.
