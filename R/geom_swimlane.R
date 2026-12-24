@@ -37,8 +37,8 @@
 #' @param start,end Columns with the start and end of each segment, as an
 #'   alternative to `duration_var`.
 #' @param data Data for this layer. The default, `NULL`, uses the data
-#'   supplied to [ggplot2::ggplot()]; pass a data frame to draw lanes from a
-#'   table of their own.
+#'   supplied to [ggplot2::ggplot()]; pass a data frame to draw the layer
+#'   from a table of its own.
 #' @param fill A single color for every lane, as an alternative to mapping
 #'   `fill_var`.
 #' @param width Lane thickness as a fraction of the row height. Use a small
@@ -62,7 +62,9 @@
 #'   theme_swimlane()
 #'
 #' # Intervals: treatment periods with gaps for dose interruptions
-#' ggplot(trial_treatment) +
+#' trial_treatment |>
+#'   order_swimlane(subject, end, .fun = max) |>
+#'   ggplot() +
 #'   geom_swimlane(subject, start = start, end = end) +
 #'   scale_x_swimlane(every = 3) +
 #'   labs(x = "Months since first dose") +

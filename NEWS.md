@@ -16,7 +16,7 @@ most cases; the figures it produces look different.
   named (`"diamond"`) instead of numbered. Plotting-character numbers are
   still accepted and translated.
 * `geom_swimlane_status()` places its symbol a fixed gap past the lane end
-  instead of centred on it. The lane end marks the time and the symbol
+  instead of centered on it. The lane end marks the time and the symbol
   labels it.
 * `geom_swimlane_rug()` draws a small dot in a gutter between the subject
   labels and the lanes, where it no longer runs into the labels.

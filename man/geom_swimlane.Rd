@@ -36,8 +36,8 @@ subject it colors each segment.}
 alternative to \code{duration_var}.}
 
 \item{data}{Data for this layer. The default, \code{NULL}, uses the data
-supplied to \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}}; pass a data frame to draw lanes from a
-table of their own.}
+supplied to \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}}; pass a data frame to draw the layer
+from a table of its own.}
 
 \item{fill}{A single color for every lane, as an alternative to mapping
 \code{fill_var}.}
@@ -90,7 +90,9 @@ patient_disposition |>
   theme_swimlane()
 
 # Intervals: treatment periods with gaps for dose interruptions
-ggplot(trial_treatment) +
+trial_treatment |>
+  order_swimlane(subject, end, .fun = max) |>
+  ggplot() +
   geom_swimlane(subject, start = start, end = end) +
   scale_x_swimlane(every = 3) +
   labs(x = "Months since first dose") +

@@ -37,7 +37,9 @@
 #' @examples
 #' library(ggplot2)
 #'
-#' p <- ggplot(patient_disposition) +
+#' p <- patient_disposition |>
+#'   order_swimlane(subject, weeks_on_study, cohort) |>
+#'   ggplot() +
 #'   geom_swimlane(subject, weeks_on_study, cohort) +
 #'   scale_x_swimlane(every = 12) +
 #'   labs(x = "Weeks on study")

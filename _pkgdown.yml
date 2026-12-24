@@ -3,6 +3,12 @@ url: https://tgerke.github.io/ggswimlane
 template:
   bootstrap: 5
 
+# Use fig.asp, not fig.height: with fig.height set, pkgdown also passes its
+# default fig.asp to the articles, where it overrides each chunk's fig.height.
+figures:
+  fig.width: 7.5
+  fig.asp: 0.75
+
 reference:
 - title: Build a swimlane
   contents:

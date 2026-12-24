@@ -30,7 +30,9 @@ axis, and breaks at a regular interval chosen to match the visit schedule
 \examples{
 library(ggplot2)
 
-ggplot(patient_disposition) +
+patient_disposition |>
+  order_swimlane(subject, weeks_on_study) |>
+  ggplot() +
   geom_swimlane(subject, weeks_on_study) +
   scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study") +

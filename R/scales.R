@@ -69,7 +69,7 @@ swim_palette_colors <- function(palette, call = rlang::caller_env()) {
 #'
 #' @details
 #' Two color palettes are available, each with 8 colors ordered so that
-#' neighbours stay distinguishable to readers with color vision deficiency:
+#' neighbors stay distinguishable to readers with color vision deficiency:
 #' `"swimlane"`, the default, and `"okabe_ito"`, a reordering of the
 #' [Okabe-Ito palette](https://jfly.uni-koeln.de/color/) for work that needs
 #' to cite a published standard.
@@ -105,6 +105,8 @@ swim_palette_colors <- function(palette, call = rlang::caller_env()) {
 #'   ggplot() +
 #'   geom_swimlane(subject, weeks_on_study, cohort) +
 #'   geom_swimlane_status(subject, weeks_on_study, reason_off_study) +
+#'   scale_x_swimlane(every = 12) +
+#'   labs(x = "Weeks on study") +
 #'   theme_swimlane()
 #'
 #' p + scale_fill_swimlane(palette = "okabe_ito")
@@ -208,7 +210,9 @@ ScaleShapeSwimlane <- ggplot2::ggproto(
 #' @examples
 #' library(ggplot2)
 #'
-#' ggplot(patient_disposition) +
+#' patient_disposition |>
+#'   order_swimlane(subject, weeks_on_study) |>
+#'   ggplot() +
 #'   geom_swimlane(subject, weeks_on_study) +
 #'   scale_x_swimlane(every = 12) +
 #'   labs(x = "Weeks on study") +

@@ -35,7 +35,7 @@ pin symbols to statuses.
 }
 \details{
 Two color palettes are available, each with 8 colors ordered so that
-neighbours stay distinguishable to readers with color vision deficiency:
+neighbors stay distinguishable to readers with color vision deficiency:
 \code{"swimlane"}, the default, and \code{"okabe_ito"}, a reordering of the
 \href{https://jfly.uni-koeln.de/color/}{Okabe-Ito palette} for work that needs
 to cite a published standard.
@@ -62,6 +62,8 @@ p <- patient_disposition |>
   ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +
   geom_swimlane_status(subject, weeks_on_study, reason_off_study) +
+  scale_x_swimlane(every = 12) +
+  labs(x = "Weeks on study") +
   theme_swimlane()
 
 p + scale_fill_swimlane(palette = "okabe_ito")

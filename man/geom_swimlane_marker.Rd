@@ -50,8 +50,8 @@ a color scale.}
 every marker in this layer, in place of the shape scale's choice.}
 
 \item{data}{Data for this layer. The default, \code{NULL}, uses the data
-supplied to \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}}; pass a data frame to draw lanes from a
-table of their own.}
+supplied to \code{\link[ggplot2:ggplot]{ggplot2::ggplot()}}; pass a data frame to draw the layer
+from a table of its own.}
 }
 \value{
 A list of ggplot2 layers.

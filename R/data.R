@@ -30,8 +30,8 @@
 #' \describe{
 #'   \item{subject}{subject identifier}
 #'   \item{dose}{dose level, a factor: 100 mg, 200 mg or 400 mg}
-#'   \item{best_response}{best overall response, a factor ordered from
-#'     complete response to progressive disease}
+#'   \item{best_response}{best overall response, a factor with levels running
+#'     from complete response to progressive disease}
 #'   \item{treatment_end}{month of the last dose, or of the data cutoff for
 #'     subjects still on treatment}
 #'   \item{end_reason}{why treatment ended; `NA` for subjects still on

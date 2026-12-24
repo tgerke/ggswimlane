@@ -117,7 +117,7 @@ phases <- patient_disposition |>
     names_to = "phase", values_to = "weeks"
   ) |>
   mutate(phase = factor(phase, levels = c("Treatment", "Follow-up"))) |>
-  order_swimlane(subject, weeks, cohort)
+  order_swimlane(subject, weeks)
 
 ggplot(phases) +
   geom_swimlane(subject, weeks, phase) +
@@ -304,12 +304,13 @@ patient_disposition |>
 
 ## Many subjects
 
-Lanes thin out as rows get shorter, and symbols shrink to fit, so a large
-cohort still fits on a page. What needs attention is the figure height and
-the subject labels: allow roughly a tenth of an inch per lane, and shrink or
-drop the labels.
+Lanes thin out as rows get shorter, and symbols shrink with them, so a large
+cohort still fits on a page. What needs attention is the figure height, the
+symbol size and the subject labels: allow roughly a tenth of an inch per
+lane, pick a smaller `size` so that symbols on neighboring lanes stay apart,
+and shrink or drop the labels.
 
-```{r dense, fig.height=8, fig.width=7.5, out.width="85%", fig.alt="Swimlane plot of 80 subjects in two arms on one page, with thin lanes, small status symbols and small subject labels"}
+```{r dense, fig.height=9.5, fig.width=7.5, out.width="85%", fig.alt="Swimlane plot of 80 subjects in two arms on one page, with thin lanes, small status symbols and small subject labels"}
 set.seed(1)
 cohort_of_80 <- tibble(
   subject = sprintf("%03d", sample(100:999, 80)),
@@ -325,7 +326,7 @@ cohort_of_80 |>
   order_swimlane(subject, weeks, arm) |>
   ggplot() +
   geom_swimlane(subject, weeks, arm) +
-  geom_swimlane_status(subject, weeks, status) +
+  geom_swimlane_status(subject, weeks, status, size = 2) +
   facet_swimlane(arm) +
   scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study", caption = "Simulated data") +
