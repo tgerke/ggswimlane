@@ -20,7 +20,8 @@
 #' @param extra_margin_r Extra room to the right of the panel in pts, for
 #'   annotations that extend past the last lane (e.g.
 #'   [geom_swimlane_label()]). With the legend on the right, the room goes
-#'   between the panel and the legend.
+#'   between the panel and the legend, or at the right edge of the plot when
+#'   no legend is drawn.
 #' @param ... Further arguments passed to [ggplot2::theme()], overriding the
 #'   defaults set here.
 #' @param legend Where to put the legend. `"right"`, the default, stacks the
@@ -117,9 +118,7 @@ theme_swimlane <- function(base_size = 11, base_family = "",
       legend.key.height = ggplot2::unit(13, "pt"),
       legend.key.width = ggplot2::unit(15, "pt"),
       legend.key.spacing.y = ggplot2::unit(1, "pt"),
-      plot.margin = ggplot2::margin(
-        14, 14 + if (legend == "right") 0 else extra_margin_r, 12, 14, "pt"
-      ),
+      plot.margin = ggplot2::margin(14, 14 + extra_margin_r, 12, 14, "pt"),
       palette.fill.discrete = swim_pal(),
       palette.colour.discrete = swim_pal()
     )
@@ -129,7 +128,13 @@ theme_swimlane <- function(base_size = 11, base_family = "",
       legend.position = "right",
       legend.justification = "top",
       legend.spacing.y = ggplot2::unit(12, "pt"),
-      legend.box.spacing = ggplot2::unit(8 + extra_margin_r, "pt")
+      # Beside a legend the extra room belongs between the panel and the
+      # legend, but ggplot2 only adds this spacing when a legend is drawn.
+      # The plot margin therefore carries the room as well, for plots with no
+      # legend, and the negative box margin lets a legend sit over that part
+      # of the margin so the room is not counted twice.
+      legend.box.spacing = ggplot2::unit(8 + extra_margin_r, "pt"),
+      legend.box.margin = ggplot2::margin(r = -extra_margin_r, unit = "pt")
     ),
     none = ggplot2::theme(legend.position = "none"),
     ggplot2::theme(

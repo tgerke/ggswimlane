@@ -24,7 +24,8 @@ every system; pass an installed font's name to use a house font.}
 \item{extra_margin_r}{Extra room to the right of the panel in pts, for
 annotations that extend past the last lane (e.g.
 \code{\link[=geom_swimlane_label]{geom_swimlane_label()}}). With the legend on the right, the room goes
-between the panel and the legend.}
+between the panel and the legend, or at the right edge of the plot when
+no legend is drawn.}
 
 \item{...}{Further arguments passed to \code{\link[ggplot2:theme]{ggplot2::theme()}}, overriding the
 defaults set here.}

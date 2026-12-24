@@ -15,19 +15,35 @@ test_that("legend chooses the legend layout", {
 })
 
 test_that("extra_margin_r makes room to the right of the panel", {
-  # beside a right-hand legend the room goes between panel and legend
-  narrow <- theme_swimlane(extra_margin_r = 0)
-  wide <- theme_swimlane(extra_margin_r = 40)
+  # points taken up by everything to the right of the panel
+  right_of_panel <- function(plot, extra, ...) {
+    with_null_device({
+      g <- ggplot2::ggplotGrob(
+        plot + theme_swimlane(extra_margin_r = extra, ...)
+      )
+      cols <- seq(g$layout$r[g$layout$name == "panel"] + 1, length(g$widths))
+      sum(grid::convertWidth(g$widths[cols], "pt", valueOnly = TRUE))
+    })
+  }
+  no_legend <- swim_test_plot() + geom_swimlane(id, weeks)
+  with_legend <- swim_test_plot() + geom_swimlane(id, weeks, arm)
+
+  # beside a right-hand legend the room goes between panel and legend, once
   expect_equal(
-    as.numeric(wide$legend.box.spacing) - as.numeric(narrow$legend.box.spacing),
+    right_of_panel(with_legend, 40) - right_of_panel(with_legend, 0), 40
+  )
+  expect_equal(
+    as.numeric(theme_swimlane(extra_margin_r = 40)$legend.box.spacing) -
+      as.numeric(theme_swimlane(extra_margin_r = 0)$legend.box.spacing),
     40
   )
-  expect_equal(wide$plot.margin, narrow$plot.margin)
-
-  narrow <- theme_swimlane(extra_margin_r = 0, legend = "top")
-  wide <- theme_swimlane(extra_margin_r = 40, legend = "top")
+  # a plot that draws no legend still gets the room
   expect_equal(
-    as.numeric(wide$plot.margin[2]) - as.numeric(narrow$plot.margin[2]),
+    right_of_panel(no_legend, 40) - right_of_panel(no_legend, 0), 40
+  )
+  expect_equal(
+    right_of_panel(no_legend, 40, legend = "top") -
+      right_of_panel(no_legend, 0, legend = "top"),
     40
   )
 })
