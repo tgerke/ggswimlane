@@ -1,10 +1,10 @@
-# Mark end-of-lane status with shaped points
+# Mark end-of-lane status with symbols
 
-Draws a shaped point at the end of each lane indicating the subject's
+Draws a symbol just past the end of each lane showing the subject's
 status (e.g. reason off study), with a legend generated automatically
 from the shape mapping. Subjects still on study (`NA` in `status_var`,
-or the value of `ongoing`) are drawn as a rightward arrow with its own
-legend entry.
+or the value of `ongoing`) get a rightward arrow, listed in the same
+legend.
 
 ## Usage
 
@@ -16,11 +16,11 @@ geom_swimlane_status(
   ongoing = "On study",
   arrow = TRUE,
   size = 2.8,
-  colour = "grey20",
-  fill = colour,
-  stroke = 0.75,
+  colour = "#191919",
   halo = "white",
-  ...
+  gap = 4,
+  ...,
+  data = NULL
 )
 ```
 
@@ -32,7 +32,8 @@ geom_swimlane_status(
 
 - duration_var:
 
-  Numeric column with the lane length, mapped to the x-axis.
+  Numeric or date column with the position of the lane end: the lane's
+  duration, or its `end` for lanes drawn from intervals.
 
 - status_var:
 
@@ -45,42 +46,49 @@ geom_swimlane_status(
 
 - arrow:
 
-  If `TRUE` (default), ongoing subjects get a rightward arrow with a
-  separate legend entry. If `FALSE`, the `ongoing` label is treated as a
-  regular status level in the shape legend.
+  If `TRUE` (default), ongoing subjects get a rightward arrow. If
+  `FALSE`, the `ongoing` label is treated as a regular status level and
+  takes its symbol from the shape scale.
 
 - size:
 
-  Point size; the ongoing arrow is scaled to match.
+  Symbol size.
 
 - colour:
 
-  Point color, used for both the outline and (by default) the fill of
-  the glyph, and for the ongoing arrow.
-
-- fill:
-
-  Fill color for the solid glyphs (shapes 21-25). Defaults to `colour`.
-
-- stroke:
-
-  Outline width of the glyph.
+  Symbol color.
 
 - halo:
 
-  Color of the ring drawn beneath each status glyph, separating it from
-  the bar fill. Use `NA` to disable (e.g. on dark backgrounds).
+  Color of the ring drawn around each symbol, which separates it from
+  anything behind it. Use `NA` to disable (e.g. on dark backgrounds).
+
+- gap:
+
+  Distance between the lane end and the symbol, in points.
 
 - ...:
 
-  Other arguments passed to the
-  [`ggplot2::geom_point()`](https://ggplot2.tidyverse.org/reference/geom_point.html)
-  status layer.
+  Other arguments passed to the layers, such as `alpha` or
+  `show.legend`.
+
+- data:
+
+  Data for this layer. The default, `NULL`, uses the data supplied to
+  [`ggplot2::ggplot()`](https://ggplot2.tidyverse.org/reference/ggplot.html);
+  pass a data frame to draw the layer from a table of its own.
 
 ## Value
 
-A list of ggplot2 layers (and, when `arrow = TRUE`, a scale that creates
-the arrow's legend entry).
+A list of ggplot2 layers.
+
+## Details
+
+The symbol sits a fixed gap past the lane end rather than on it, so the
+lane end marks the time and the symbol labels it. Each subject gets one
+symbol. When the data has several rows for a subject (stacked segments
+or intervals), it goes at the largest `duration_var` among them, so pass
+the total duration or the interval `end`.
 
 ## Examples
 
@@ -92,6 +100,7 @@ patient_disposition |>
   ggplot() +
   geom_swimlane(subject, weeks_on_study, cohort) +
   geom_swimlane_status(subject, weeks_on_study, reason_off_study) +
+  scale_x_swimlane(every = 12) +
   labs(x = "Weeks on study") +
   theme_swimlane()
 ```
